@@ -34,12 +34,12 @@
     const cache = new Map(), tex = (ref, srgb) => { if (!ref) return Promise.resolve(null); const k = ref.index + (srgb ? 's' : 'l'); if (!cache.has(k)) cache.set(k, image(ref.index, srgb)); return cache.get(k); };
     const mats = await Promise.all(G.materials.map(async (m) => {
       const p = m.pbrMetallicRoughness || {}, c = new T.Color(...(p.baseColorFactor || [1, 1, 1]).slice(0, 3));
-      c.multiplyScalar({ body: 0.52, frill: 0.52, skin: 0.58, teeth: 0.8 }[m.name] ?? 1);        // the hand torch is strong and near: keep the paint readable in it
-      if (m.name === 'pupils') return () => new T.MeshBasicMaterial({ color: '#d8cfae' });   // two small ivory points, readable in the dark
+      c.multiplyScalar({ body: 0.52, frill: 0.52, skin: 0.58, teeth: 0.8, eye: 0.75 }[m.name] ?? 1);        // the hand torch is strong and near: keep the paint readable in it
+      if (m.name === 'pupils') return () => new T.MeshBasicMaterial({ color: '#050404' });   // black points in pale eyes: black in any light
       const [map, rm, nm] = await Promise.all([tex(p.baseColorTexture, true), tex(p.metallicRoughnessTexture, false), tex(m.normalTexture, false)]);
       return () => {
         const x = new T.MeshStandardMaterial({ color: c, map, roughnessMap: rm, normalMap: nm, roughness: p.roughnessFactor ?? 1, metalness: 0, side: m.doubleSided ? T.DoubleSide : T.FrontSide });
-        x.name = 'Clown v2 ' + m.name; if (m.name === 'skin') { x.emissive.set('#302116'); x.emissiveIntensity = 0.12; } return x;   // as the old face
+        x.name = 'Clown v2 ' + m.name; if (m.name === 'skin') { x.emissive.set('#302116'); x.emissiveIntensity = 0.12; } if (m.name === 'eye') { x.emissive.set('#b8ab88'); x.emissiveIntensity = 0.16; } return x;   // as the old face
       };
     }));
 

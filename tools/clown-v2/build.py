@@ -3,7 +3,7 @@ from rnd import *; from headgeo import *; import body, anim
 from body import OB
 bpy.ops.wm.read_factory_settings(use_empty=True); setup((420,600),14); s=bpy.context.scene; s.render.fps=75
 QUICK='quick' in sys.argv
-for n,c,ro in(('skin',(.72,.62,.5),.6),('black',(.13,.022,.018),.45),('teeth',(.75,.66,.45),.35),('eye',(.010,.007,.006),.48),('pupils',(.86,.80,.62),.5),('hair',(.33,.10,.04),.8),('cloth',(.68,.62,.5),.9),('red',(.3,.05,.04),.45),('skin2',(.55,.42,.26),.6),('nail',(.3,.03,.02),.3),('leather',(.10,.06,.05),.5)): mat(n,c,ro)
+for n,c,ro in(('skin',(.72,.62,.5),.6),('black',(.13,.022,.018),.45),('teeth',(.75,.66,.45),.35),('eye',(.70,.64,.50),.38),('pupils',(.006,.005,.005),.25),('hair',(.33,.10,.04),.8),('cloth',(.68,.62,.5),.9),('red',(.3,.05,.04),.45),('skin2',(.55,.42,.26),.6),('nail',(.3,.03,.02),.3),('leather',(.10,.06,.05),.5)): mat(n,c,ro)
 mat('frill',(.68,.6,.45),.9,double=True); b=mat('pupils').node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value=(.86,.80,.62,1); b.inputs['Emission Strength'].default_value=.45
 e=bpy.data.objects.new('Clown',None); s.collection.objects.link(e); e=bpy.data.objects.new('hips',None); s.collection.objects.link(e); e.parent=bpy.data.objects['Clown']
 H=Mesh(); v,f=sdfmesh(head_full,(-.42,-.42,-.38),(.42,.43,.40),.0075,7000); H.add(v,f,'skin',1); teeth(H,True); eyes(H); h=body.hair()
