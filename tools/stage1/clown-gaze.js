@@ -17,7 +17,7 @@
   const POOL = 0.27, CONE = 0.095, EYES = 0.8;         // strengths
   const RED = '#ff2413';
   const SEG = 48, RINGS = 7, FLOOR = 0.13;             // FLOOR clears the raised paving (0.105)
-  const EYE = [0.15, 0.094, 0.3];                      // in the head's own space
+  const EYE = [0.138, 0.07, 0.19];                      // in the head's own space
   const SEE_THROUGH = new Set(['fence', 'bench', 'attraction', 'bin', 'shelf', 'cabinet', 'door-leaf']);   // as S14Stalker
 
   function install(host) {
