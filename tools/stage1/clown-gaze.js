@@ -1,5 +1,5 @@
 /* Stage 1: the clown's gaze made visible. A dim red cone comes out of each eye and both land on one circle of light,
- * 5 m across, on the ground ahead (60 degrees up from straight down: about 5 m in front of its feet).
+ * 8 m across, on the ground ahead (60 degrees up from straight down: about 5 m in front of its feet).
  *  - it points where the head points, so it sweeps as the clown turns;
  *  - walls and buildings stop it: the light climbs the wall instead of passing through;
  *  - it is a picture of the gaze only. The rules for being seen are unchanged (S14Stalker.canSee).
@@ -13,7 +13,7 @@
     return result;
   };
 
-  const DIAMETER = 5, ANGLE = 60 * Math.PI / 180;      // circle on the ground; angle between the beam and straight down
+  const DIAMETER = 8, ANGLE = 60 * Math.PI / 180;      // circle on the ground; angle between the beam and straight down
   const POOL = 0.27, CONE = 0.095, EYES = 0.8;         // strengths
   const RED = '#ff2413';
   const SEG = 48, RINGS = 7, FLOOR = 0.13;             // FLOOR clears the raised paving (0.105)
