@@ -34,7 +34,7 @@
     const cache = new Map(), tex = (ref, srgb) => { if (!ref) return Promise.resolve(null); const k = ref.index + (srgb ? 's' : 'l'); if (!cache.has(k)) cache.set(k, image(ref.index, srgb)); return cache.get(k); };
     const mats = await Promise.all(G.materials.map(async (m) => {
       const p = m.pbrMetallicRoughness || {}, c = new T.Color(...(p.baseColorFactor || [1, 1, 1]).slice(0, 3));
-      c.multiplyScalar({ body: 0.52, frill: 0.52, skin: 0.58, teeth: 0.8, eye: 0.75 }[m.name] ?? 1);        // the hand torch is strong and near: keep the paint readable in it
+      c.multiplyScalar({ body: 0.52, frill: 0.52, skin: 0.58, teeth: 0.5, eye: 0.75 }[m.name] ?? 1);        // the hand torch is strong and near: keep the paint readable in it
       if (m.name === 'pupils') return () => new T.MeshStandardMaterial({ color: '#050404', roughness: 0.3, metalness: 0 });   // wide black eyes that catch the torch
       const [map, rm, nm] = await Promise.all([tex(p.baseColorTexture, true), tex(p.metallicRoughnessTexture, false), tex(m.normalTexture, false)]);
       return () => {

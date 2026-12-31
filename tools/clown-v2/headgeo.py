@@ -48,21 +48,20 @@ def jaw_full(P):
     d=smin(body,wing,.012); d=smin(d,polyd(P,LL,rL),.010)
     d=smin(d,ell(P,(0,-.300,.075),(.085,.030,.105)),.02)      # 舌
     return d
-def tooth(c,dirv,out,w,t,L,seed):
-    r=np.random.default_rng(seed); n=8; side=np.cross(dirv,out); side/=np.linalg.norm(side); R=[]
-    for s,k in((0,.86),(.35,1),(.7,.80),(.92,.46)):
-        a=np.arange(n)/n*2*np.pi; R.append(c+dirv*L*s+side*(np.cos(a)[:,None]*w*k)+out*(np.sin(a)[:,None]*t*k*(1-.25*s))+side*(r.uniform(-.002,.002)*s))
-    v,f=loft(A(R)); u=np.repeat([[0.],[.35],[.7],[.92]],n+1,0); uv=np.c_[np.tile(np.arange(n+1)/n,4),u]; tip=len(v); v=np.r_[v,[c+dirv*L*1.0]]; uv=np.r_[uv,[[.5,1]]]; m=n+1; f+= [(3*m+j,3*m+j+1,tip) for j in range(n)]; 
-    if np.dot(np.cross(v[f[0][1]]-v[f[0][0]],v[f[0][2]]-v[f[0][0]]),v[f[0][0]]-c)<0: f=[q[::-1] for q in f]
+def tooth(c,side,out,w,t,yr,ye,slope):   # 角を丸めた四角い歯。根元 yr から噛み合わせ ye まで、slope は歯並びの曲線の傾き
+    n=14; a=np.arange(n)/n*2*np.pi; e=2/3.4; X=np.sign(np.cos(a))*np.abs(np.cos(a))**e; Z=np.sign(np.sin(a))*np.abs(np.sin(a))**e; R=[]; S=((0,.84,.95),(.30,.95,1.),(.62,1.,.96),(.86,.99,.84),(.965,.94,.68),(1.,.80,.46)); up=ye<yr
+    for q,k,d in S:
+        p=c+side*(X[:,None]*w*k)+out*(Z[:,None]*t*d-.0012*q); p[:,1]=yr+(ye-yr)*q+slope*X*w*k; R.append(p)
+    v,f=loft(A(R)); m=n+1; uv=np.c_[np.tile(np.arange(m)/n,len(S)),np.repeat([q for q,_,_ in S],m)]; tip=len(v); g=c.copy(); g[1]=ye; v=np.r_[v,[g+out*(-.0012)]]; uv=np.r_[uv,[[.5,1]]]; b=(len(S)-1)*m; f=f+[(b+j,b+j+1,tip) for j in range(n)]
     return v,f,uv
-def teeth(M,up):
-    fy=Uy if up else Ly; n=15 if up else 13; ex=.195 if up else .180; r=np.random.default_rng(3 if up else 8); X=np.linspace(-ex,ex,n)+r.uniform(-.0025,.0025,n); y=fy(X)+(.012 if up else -.014); z=surfz(outer,X,y)-(.036 if up else .040); C=np.stack([X,y,z],1); g=catmull(np.r_[[C[0]*2-C[1]],C,[C[-1]*2-C[-2]]],34); g[:,1]+=.004 if up else -.004
-    v,f,uv=tube(g,np.interp(np.linspace(0,1,34),[0,.1,.9,1],[.012,.021,.021,.012]),8,1.0); M.add(v,f,'black',3)
-    T=np.gradient(C,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True)
-    for i in range(n):
-        a=abs(X[i])/ex; out=np.cross(T[i],[0,1,0]); out=out/np.linalg.norm(out); out=out if out[2]>0 else -out; d=A([r.uniform(-.10,.10),-1. if up else 1.,r.uniform(-.06,.06)]); d/=np.linalg.norm(d)
-        gap=Uy(X[i])-Ly(X[i]); L=(min(.058,gap*.52) if up else min(.046,gap*.40))*r.uniform(.86,1.12)*(1.18 if up and abs(i-(n-1)/2) in(3,) else 1)+.014
-        v,f,uv=tooth(C[i],d,out,(.0135-.004*a)*r.uniform(.9,1.06),.0085,L,i+(50 if up else 0)); M.add(v,f,'teeth',4,uv)
+def teeth(M,up):   # きれいにそろった歯並び（中央の2本がいちばん大きい）
+    fy=Uy if up else Ly; ex=.200 if up else .190; X=np.linspace(-ex,ex,161); y=fy(X)+(.012 if up else -.014); z=surfz(outer,X,y)-(.034 if up else .041); P=np.stack([X,y,z],1)
+    g=P[::5].copy(); g[:,1]+=.004 if up else -.004; v,f,uv=tube(g,np.interp(np.linspace(0,1,len(g)),[0,.1,.9,1],[.012,.020,.020,.012]),8,1.0); M.add(v,f,'black',3)
+    W=A([1.16,.96,1.04,.98,.96,.92,.86] if up else [.90,.94,1.02,1.0,.98,.95,.92]); W=np.r_[W[::-1],W]; W=W/W.sum(); l=np.r_[0,np.cumsum(np.hypot(np.diff(X),np.diff(z)))]; E=np.r_[0,np.cumsum(W)]*l[-1]
+    cut=lambda x:Uy(x)-(.555 if up else .585)*(Uy(x)-Ly(x))      # 噛み合わせの線
+    for k in range(len(W)):
+        m=(E[k]+E[k+1])/2; x=np.interp(m,l,X); x0,x1=np.interp(E[k],l,X),np.interp(E[k+1],l,X); zz=np.interp(x,X,z); sd=A([x1-x0,0,np.interp(x1,X,z)-np.interp(x0,X,z)]); L=np.linalg.norm(sd); sd/=L; o=np.cross(sd,A([0,1,0.])); o=o if o[2]>0 else -o
+        v,f,uv=tooth(A([x,0,zz]),sd,o,(E[k+1]-E[k])*.488,.0085,float(np.interp(x,X,y)),float(cut(x)),float((cut(x1)-cut(x0))/L)); M.add(v,f,'teeth',4,uv)
 EC=[A([-.138,.070,.118]),A([.138,.070,.118])]; ER=.054
 def eyes(M):
     for k,c in enumerate(EC):
