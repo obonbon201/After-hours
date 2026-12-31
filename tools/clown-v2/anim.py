@@ -30,9 +30,10 @@ def walk(g,run=False):
     for s,d,dn,p,z in st:
         pitch=0. if dn else (lerp(.62,-.26,sm(p*1.15)) if run else lerp(.40,-.20,sm(p*1.2)))*np.sin(np.pi*np.clip(p,0,1))**.45
         F=Ry(s*.07)@Rx(pitch); lift=0 if dn else np.sin(p*np.pi)*(.20+h*.09)*.86; leg(o,s,o['loc'],H,A([s*(.105 if run else .125),ankle_h(F)+lift,z]),F)
-    lean=.33 if run else .135; tz=-u*(.03 if run else .02)-(H[1,0])*.6; o['torso']=H.T@E(lean+.02*np.cos(2*g),u*(.13 if run else .075),tz); o['head']=E(-lean+(.02 if run else .05)-.015*np.cos(2*g+.6),-u*(.10 if run else .05),-.13 if not run else -.10); o['jaw']=Rx(.045+.02*np.cos(2*g) if not run else .10+.03*np.cos(2*g))
-    for s,k in((-1,'L'),(1,'R')):
-        q=.95 if run else .40; sw=-np.cos(g)*s; o['upper'+k]=E(sw*q*(.8 if (s<0 and not run) else 1)+(-.05 if run else .0),0,s*(.21 if run else .17)); o['fore'+k]=E((-.95 if run else -.24)-max(0,-sw)*(.45 if run else .22),0,-s*.12); o['hand'+k]=E(.05+.10*np.sin(g+.4)*s,0,-s*.05)
+    lean=.33 if run else .135; tz=-u*(.03 if run else .02)-(H[1,0])*.6; o['torso']=H.T@E(lean+.02*np.cos(2*g),u*(.05 if run else .03),tz); o['head']=E(-lean+(.02 if run else .05)-.015*np.cos(2*g+.6),-u*(.04 if run else .02),-.13 if not run else -.10); o['jaw']=Rx(.045+.02*np.cos(2*g) if not run else .10+.03*np.cos(2*g))
+    # 腕は振らない：胴が傾いてもひねっても、体の横へまっすぐ垂らしたまま
+    W=H@o['torso']
+    for s,k in((-1,'L'),(1,'R')): o['upper'+k]=W.T@E(.03,0,s*.15); o['fore'+k]=E(-.10,0,-s*.10); o['hand'+k]=E(.03,0,-s*.03)
     return o
 def mix(a,b,t):
     from scipy.spatial.transform import Rotation as Q,Slerp

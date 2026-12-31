@@ -16,7 +16,7 @@ bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in mdl]
 for o in mdl:
     if o.animation_data:
         for t in o.animation_data.nla_tracks: t.mute=False
-kw=dict(filepath='/home/claude/clown_v2/out/raw.glb',export_format='GLB',use_selection=True,export_animations=True,export_animation_mode='NLA_TRACKS',export_image_format='JPEG',export_image_quality=88,export_yup=True,export_apply=False,export_force_sampling=True,export_optimize_animation_size=True,export_attributes=False,export_vertex_color='NONE',export_extras=False,export_cameras=False,export_lights=False)
+kw=dict(filepath='/home/claude/clown_v2/out/raw.glb',export_format='GLB',use_selection=True,export_animations=True,export_animation_mode='NLA_TRACKS',export_image_format='JPEG',export_image_quality=88,export_yup=True,export_apply=False,export_force_sampling=True,export_optimize_animation_size=True,export_optimize_animation_keep_anim_object=True,export_attributes=False,export_vertex_color='NONE',export_extras=False,export_cameras=False,export_lights=False)
 ok=set(bpy.ops.export_scene.gltf.get_rna_type().properties.keys()); print('skip',[k for k in kw if k not in ok]); bpy.ops.export_scene.gltf(**{k:v for k,v in kw.items() if k in ok})
 # クリップの長さを原本と同じ秒数へ合わせる
 b=open('out/raw.glb','rb').read(); n=struct.unpack('<I',b[12:16])[0]; G=json.loads(b[20:20+n]); B=bytearray(b[28+n:]); T={'Walk':2.24/1.5,'Run':2.24/5.06,'Roar':1.5}
