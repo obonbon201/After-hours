@@ -3,7 +3,7 @@ from rnd import *; from headgeo import *; import body, anim
 from body import OB
 bpy.ops.wm.read_factory_settings(use_empty=True); setup((420,600),14); s=bpy.context.scene; s.render.fps=75
 QUICK='quick' in sys.argv
-for n,c,ro in(('skin',(.72,.62,.5),.6),('black',(.13,.022,.018),.45),('teeth',(.75,.66,.45),.35),('eye',(.70,.64,.50),.38),('pupils',(.006,.005,.005),.25),('hair',(.33,.10,.04),.8),('cloth',(.68,.62,.5),.9),('red',(.3,.05,.04),.45),('skin2',(.55,.42,.26),.6),('nail',(.3,.03,.02),.3),('leather',(.10,.06,.05),.5)): mat(n,c,ro)
+for n,c,ro in(('skin',(.72,.62,.5),.6),('black',(.13,.022,.018),.45),('teeth',(.75,.66,.45),.35),('gum',(.6,.25,.23),.3),('eye',(.70,.64,.50),.38),('pupils',(.006,.005,.005),.25),('hair',(.33,.10,.04),.8),('cloth',(.68,.62,.5),.9),('red',(.3,.05,.04),.45),('skin2',(.55,.42,.26),.6),('nail',(.3,.03,.02),.3),('leather',(.10,.06,.05),.5)): mat(n,c,ro)
 mat('frill',(.68,.6,.45),.9,double=True); b=mat('pupils').node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value=(.86,.80,.62,1); b.inputs['Emission Strength'].default_value=.45
 e=bpy.data.objects.new('Clown',None); s.collection.objects.link(e); e=bpy.data.objects.new('hips',None); s.collection.objects.link(e); e.parent=bpy.data.objects['Clown']
 H=Mesh(); v,f=sdfmesh(head_full,(-.42,-.42,-.38),(.42,.43,.40),.0075,7000); H.add(v,f,'skin',1); teeth(H,True); eyes(H); h=body.hair()
@@ -29,7 +29,7 @@ print('TOTAL',tot)
 # --- 髪と歯のテクスチャ（UVは自前）
 S=512; yy,xx=np.mgrid[0:S,0:S]/S; Q=np.stack([np.cos(xx*2*np.pi)*1.2,np.sin(xx*2*np.pi)*1.2,yy*.5],-1).reshape(-1,3); st=(fbm(Q,24,4,3.)*.6+fbm(Q*A([1,1,.3]),90,3,7.)*.4).reshape(S,S); V=yy[...,None]
 c=(hexc('4a1d10')*(1-V)+hexc('8c3d20')*V)*(.35+1.25*st[...,None]); cv2.imwrite('tex/hair_color.png',(np.clip(c,0,1)[::-1,:,::-1]*255).astype(np.uint8)); r=np.zeros((S,S,3)); r[...,1]=.86-.30*st; cv2.imwrite('tex/hair_rough.png',(r[::-1,:,::-1]*255).astype(np.uint8)); gx=(np.roll(st,-1,1)-np.roll(st,1,1))*5; gy=(np.roll(st,-1,0)-np.roll(st,1,0))*5; n=np.stack([-gx,-gy,np.ones_like(gx)],-1); n/=np.linalg.norm(n,axis=-1,keepdims=True); cv2.imwrite('tex/hair_normal.png',((n[::-1,:,::-1]*.5+.5)*255).astype(np.uint8))
-S=128; yy,xx=np.mgrid[0:S,0:S]/S; Q=np.stack([xx,yy*.3,yy*0],-1).reshape(-1,3); st=fbm(Q,14,4,3.).reshape(S,S); w=np.clip(yy*1.5,0,1)[...,None]; w=np.clip(yy*3.2,0,1)[...,None]; c=(hexc('a98e62')*(1-w)+hexc('e4dac2')*w)*(.90+.16*st[...,None]); cv2.imwrite('tex/teeth_color.png',(np.clip(c,0,1)[::-1,:,::-1]*255).astype(np.uint8)); r=np.zeros((S,S,3)); r[...,1]=.30+.35*(1-w[...,0]); cv2.imwrite('tex/teeth_rough.png',(r[::-1,:,::-1]*255).astype(np.uint8)); n=np.zeros((S,S,3)); n[...]=(255,128,128); cv2.imwrite('tex/teeth_normal.png',n.astype(np.uint8))
+S=128; yy,xx=np.mgrid[0:S,0:S]/S; Q=np.stack([xx,yy*.3,yy*0],-1).reshape(-1,3); st=fbm(Q,14,4,3.).reshape(S,S); w=np.clip((yy-.18)*3.4,0,1)[...,None]; c=(hexc('b89f74')*(1-w)+hexc('e4dac2')*w)*(.90+.16*st[...,None])*(.62+.38*np.clip((yy-.20)/.14,0,1))[...,None]; cv2.imwrite('tex/teeth_color.png',(np.clip(c,0,1)[::-1,:,::-1]*255).astype(np.uint8)); r=np.zeros((S,S,3)); r[...,1]=.30+.35*(1-w[...,0]); cv2.imwrite('tex/teeth_rough.png',(r[::-1,:,::-1]*255).astype(np.uint8)); n=np.zeros((S,S,3)); n[...]=(255,128,128); cv2.imwrite('tex/teeth_normal.png',n.astype(np.uint8))
 # --- 頭と体のアトラス
 hd=[O['head'],O['jaw']]; bd=[O[k] for k in OB]; S=1024 if QUICK else 2048
 unwrap(hd,42); B=bakepts(hd,S); print('頭 px',np.median(B['px']),len(B['x'])/S/S); save(B,*paint_head(B),'head')
@@ -42,7 +42,7 @@ bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in bd]; 
 ao=np.empty(A0*A0*4,np.float32); im.pixels.foreach_get(ao); ao=cv2.resize(cv2.GaussianBlur(ao.reshape(A0,A0,4)[...,0],(3,3),0),(S,S)); print('ao',ao[B['y'],B['x']].mean())
 for o,(p,l,q,rm) in keep.items(): o.parent=O[p.name]; o.matrix_parent_inverse.identity(); o.location=l; o.rotation_quaternion=q
 save(B,*body.paint_body(B,OB,ao[B['y'],B['x']]),'body',.8); bpy.data.images.remove(im)
-usetex(['skin'],'head'); usetex(['body','frill'],'body'); usetex(['hair'],'hair'); usetex(['teeth'],'teeth')
+usetex(['skin'],'head'); usetex(['body','frill'],'body'); usetex(['hair'],'hair'); usetex(['teeth'],'teeth'); gumtex(); usetex(['gum'],'gum')
 # --- 動き
 NOD=['hips','torso','head','jaw']+[a+k for k in 'LR' for a in('upper','fore','hand','thigh','shin','foot')]
 for k in NOD: O[k].rotation_mode='QUATERNION'

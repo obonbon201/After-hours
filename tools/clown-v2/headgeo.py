@@ -54,14 +54,41 @@ def tooth(c,side,out,w,t,yr,ye,slope):   # 角を丸めた四角い歯。根元 
         p=c+side*(X[:,None]*w*k)+out*(Z[:,None]*t*d-.0012*q); p[:,1]=yr+(ye-yr)*q+slope*X*w*k; R.append(p)
     v,f=loft(A(R)); m=n+1; uv=np.c_[np.tile(np.arange(m)/n,len(S)),np.repeat([q for q,_,_ in S],m)]; tip=len(v); g=c.copy(); g[1]=ye; v=np.r_[v,[g+out*(-.0012)]]; uv=np.r_[uv,[[.5,1]]]; b=(len(S)-1)*m; f=f+[(b+j,b+j+1,tip) for j in range(n)]
     return v,f,uv
-def teeth(M,up):   # きれいにそろった歯並び（中央の2本がいちばん大きい）
-    fy=Uy if up else Ly; ex=.200 if up else .190; X=np.linspace(-ex,ex,161); y=fy(X)+(.012 if up else -.014); z=surfz(outer,X,y)-(.034 if up else .041); P=np.stack([X,y,z],1)
-    g=P[::5].copy(); g[:,1]+=.004 if up else -.004; v,f,uv=tube(g,np.interp(np.linspace(0,1,len(g)),[0,.1,.9,1],[.012,.020,.020,.012]),8,1.0); M.add(v,f,'black',3)
-    W=A([1.16,.96,1.04,.98,.96,.92,.86] if up else [.90,.94,1.02,1.0,.98,.95,.92]); W=np.r_[W[::-1],W]; W=W/W.sum(); l=np.r_[0,np.cumsum(np.hypot(np.diff(X),np.diff(z)))]; E=np.r_[0,np.cumsum(W)]*l[-1]
-    cut=lambda x:Uy(x)-(.555 if up else .585)*(Uy(x)-Ly(x))      # 噛み合わせの線
-    for k in range(len(W)):
+def teeth(M,up):   # きれいにそろった歯並びと、それを包む歯茎
+    d=1 if up else -1; fy=Uy if up else Ly; ex=.200 if up else .190; X=np.linspace(-ex,ex,161); y=fy(X)+(.012 if up else -.014); z=surfz(outer,X,y)-(.034 if up else .041)
+    W=A([1.16,.96,1.04,.98,.96,.92,.86] if up else [.90,.92,1.0,1.02,.98,.96,.94,.90]); W=np.r_[W[::-1],W]; W=W/W.sum(); K=len(W); l=np.r_[0,np.cumsum(np.hypot(np.diff(X),np.diff(z)))]; E=np.r_[0,np.cumsum(W)]*l[-1]
+    gap=lambda x:Uy(x)-Ly(x); cut=lambda x:Uy(x)-(.600 if up else .628)*gap(x)      # 噛み合わせの線
+    lip=lambda x:Uy(x)+.010-np.interp(np.abs(x),xs[20:],rU[20:]) if up else Ly(x)-.012+np.interp(np.abs(x),xs[20:],rL[20:])
+    mg=lambda x:lip(x)-d*(.0175 if up else .0110)*(gap(x)/.108)**.8                 # 歯茎のふち（唇から見えている幅）
+    for k in range(K):
         m=(E[k]+E[k+1])/2; x=np.interp(m,l,X); x0,x1=np.interp(E[k],l,X),np.interp(E[k+1],l,X); zz=np.interp(x,X,z); sd=A([x1-x0,0,np.interp(x1,X,z)-np.interp(x0,X,z)]); L=np.linalg.norm(sd); sd/=L; o=np.cross(sd,A([0,1,0.])); o=o if o[2]>0 else -o
-        v,f,uv=tooth(A([x,0,zz]),sd,o,(E[k+1]-E[k])*.488,.0085,float(np.interp(x,X,y)),float(cut(x)),float((cut(x1)-cut(x0))/L)); M.add(v,f,'teeth',4,uv)
+        ye=float(cut(x)); yr=float(mg(x)+.3*(mg(x)-ye)); v,f,uv=tooth(A([x,0,zz]),sd,o,(E[k+1]-E[k])*.488,.0085,yr,ye,float((cut(x1)-cut(x0))/L)); M.add(v,f,'teeth',4,uv)
+    # 歯茎：歯ごとに弧を描くふち、歯と歯の間の三角の山、根のふくらみ
+    n=8; T=np.r_[(np.arange(K)[:,None]+np.arange(n)/n).ravel(),K]; k=np.minimum(T.astype(int),K-1); t=(T-k)*2-1; S=E[k]+(E[k+1]-E[k])*(T-k); x=np.interp(S,l,X); zz=np.interp(S,l,X*0+z); tx=np.gradient(x); tz=np.gradient(zz); q=np.hypot(tx,tz); O=np.stack([-tz/q,0*q,tx/q],1); O*=np.sign(O[:,2:3])
+    hv=np.abs(mg(x)-cut(x)); ym=mg(x)-d*hv*.36*np.abs(t)**2.3; yt=fy(x)+d*.017; ts=.0085*np.maximum(.60,(1-np.minimum(np.abs(t),1)**3.4)**(1/3.4)); bul=np.cos(t*np.pi/2)**1.2; end=np.clip(np.minimum(T,K-T)/.5,0,1)**.5; R=[];U=[]
+    HF=[(0,-.0006,0,0),(.025,.0012,0,.05),(.07,.0021,0,.15),(.14,.0025,.0007,.35),(.25,.0024,.0016,.6),(.42,.0028,.0021,.9),(.68,.0036,.0014,1),(1,.0040,0,1)]
+    for h,a,b,mx in HF: off=ts*(1-mx)+.0085*mx-.0012*(1-bul)*np.sin(np.pi*min(1,h*1.6))+a+b*bul; R.append((ym+(yt-ym)*h,off*(.55+.45*end))); U.append(.72*h)
+    R.append((yt+d*.006,0*ts)); U.append(.76)
+    for h,a in((1,.004),(.45,.0035),(.12,.0022),(0,-.0004)): R.append((ym+(yt-ym)*h,-(.0085+a)*(.55+.45*end))); U.append(.98-.18*h)
+    P=np.stack([np.stack([x+O[:,0]*o,yy,zz+O[:,2]*o],1) for yy,o in R],1); v,f=loft(P); m=P.shape[1]+1; uv=np.stack([np.repeat(T/K,m),np.tile(np.r_[U,1.]*.5+(.5 if up else 0),len(T))],1)
+    for e in(0,len(T)-1):
+        c=len(v); v=np.r_[v,[P[e].mean(0)]]; uv=np.r_[uv,[[e>0,.3+.5*up]]]; f=f+[(e*m+j,e*m+j+1,c) for j in range(m-1)]
+    M.add(v,f,'gum',7,uv)
+def gumtex(W=2048,H=512):   # 歯茎のテクスチャ：上半分=上あご、下半分=下あご。横は歯の本数ぶん、縦はふち→根元
+    C=np.zeros((H,W,3)); Rg=np.zeros((H,W)); Z=np.zeros((H,W)); hh=H//2; yy,xx=np.mgrid[0:hh,0:W]; u=(xx+.5)/W; v=(yy+.5)/hh; h=np.where(v<.74,v/.72,np.clip((.98-v)/.18,0,1)).clip(0,1); st=lambda a,b,c:np.clip((a-b)/(c-b),0,1)**2*(3-2*np.clip((a-b)/(c-b),0,1))
+    for up,K in((0,16),(1,14)):
+        t=(u*K%1)*2-1; P=np.stack([u*.47,h*.042,0*u+up*3.],-1).reshape(-1,3); F=lambda s,n,o:fbm(P,s,n,o).reshape(hh,W); big=F(28,4,2.); mid=F(110,4,9.); fine=F(520,3,5.)
+        c=np.broadcast_to(hexc('bd6863'),(hh,W,3)).copy(); mix=lambda c,k,a:c*(1-a[...,None])+hexc(k)*a[...,None]
+        c=mix(c,'d48f86',.50*np.cos(t*np.pi/2)**2*np.exp(-((h-.17)/.09)**2))                   # 根のふくらみは血の気が薄い
+        c=mix(c,'a14442',.70*(1-st(h,.03,.11)))                                               # ふちは赤い
+        c=mix(c,'983a3a',.65*np.clip((np.abs(t)-.62)/.38,0,1)*(1-st(h,.10,.42)))              # 歯の間の山
+        jn=.29+.05*np.cos(t*np.pi)+.05*(big-.5); mu=st(h,jn-.05,jn+.09); c=mix(c,'7a2626',.88*mu)   # 奥の粘膜は深い赤
+        w1=np.abs(F(70,3,40.)-.5); w2=np.abs(F(130,3,71.)-.5); vn=np.clip(1-w1/.018,0,1)*.75+np.clip(1-w2/.016,0,1)*.45; vn*=(.16+.84*mu); c=mix(c,'6a1c26',np.clip(vn,0,1)*.62)   # 細い血管
+        c=c*(.84+.32*mid[...,None])*(.92+.16*big[...,None]); c=c*(1-.55*(1-st(h,0,.035)))[...,None]           # 歯との境目の影
+        dot=np.clip((fine-.52)*5,0,1)*(1-mu)*st(h,.06,.13); y0=0 if not up else hh
+        C[y0:y0+hh]=c; Rg[y0:y0+hh]=.24+.13*dot+.10*mid*(1-mu); Z[y0:y0+hh]=-.00016*dot-.00030*np.exp(-((h-.085-.01*np.cos(t*np.pi))/.018)**2)+.00016*vn+.0007*(big-.5)+.00035*(mid-.5)
+    gx=(np.roll(Z,-1,1)-np.roll(Z,1,1))/2/(.47/W); gy=(np.roll(Z,-1,0)-np.roll(Z,1,0))/2/(.042/(.72*hh)); gy[[0,hh-1,hh,-1]]=0; n=np.stack([-gx,-gy,np.ones_like(gx)],-1); n/=np.linalg.norm(n,axis=-1,keepdims=True); r=np.zeros((H,W,3)); r[...,1]=Rg
+    for k,a in(('color',np.clip(C,0,1)[::-1,:,::-1]),('rough',r[::-1]),('normal',(n[::-1,:,::-1]*.5+.5))): cv2.imwrite(f'tex/gum_{k}.png',(a*255+.5).astype(np.uint8))
 EC=[A([-.138,.070,.118]),A([.138,.070,.118])]; ER=.054
 def eyes(M):
     for k,c in enumerate(EC):
@@ -96,6 +123,7 @@ def paint_head(B):   # 1画素ごとの位置から色・粗さ・凹凸を決�
     dn=nose(P); nk=np.clip((.010-dn+.008*(mid-.5))/.005,0,1)*(z>.22)*(~J)*np.where((fbm(P,30,3,33.)>.66),.25,1); nr=hexc('8e241c')*(.78+.4*mid[:,None]); C=C*(1-nk[:,None])+nr*nk[:,None]
     ck=np.maximum(k1*.92,k2*.85)*(1-.55*nk)*(1-.5*lk); C=C*(1-ck[:,None])+hexc('24160f')*ck[:,None]
     inn=np.clip((-.017-o)/.012,0,1)*(lip<.5); dep=np.clip((z+.06)/.30,0,1)[:,None]; mc=hexc('120606')*(1-dep)+hexc('4a1512')*dep; tong=(J&(np.abs(ell(P,(0,-.300,.075),(.085,.030,.105)))<.012))[:,None]; mc=np.where(tong,hexc('5a1f1b')*(.8+.4*mid[:,None]),mc); C=C*(1-inn[:,None])+mc*inn[:,None]
+    mu=np.clip((-.006-o)/.006,0,1)*(dl<.032)*(lip<.5)*(1-inn)*(ax<.215); C=C*(1-mu[:,None])+hexc('78302d')*(.8+.4*mid[:,None])*mu[:,None]; inn=np.maximum(inn,mu)   # 唇の内側の粘膜
     seam=(np.clip(1-(ax-.19)/.03,0,1)<1)*np.clip((ax-.196)/.018,0,1)*J*(o>-.02)*.55; C=C*(1-seam[:,None])+hexc('2a1a12')*seam[:,None]
     grime=np.clip(1-ao,0,1)*.75*(1-inn); C=C*(1-grime[:,None])+C*hexc('5b4028')*1.1*grime[:,None]
     C=C*(1-.22*np.clip((fbm(P*A([1,.15,1]),30,3,90.)-.55)*4,0,1)*(1-nk))[:,None]

@@ -8784,7 +8784,8 @@ body.stage2-map-open #stage2-hud > :not(#stage2-map-button) { visibility: hidden
     const cache = new Map(), tex = (ref, srgb) => { if (!ref) return Promise.resolve(null); const k = ref.index + (srgb ? 's' : 'l'); if (!cache.has(k)) cache.set(k, image(ref.index, srgb)); return cache.get(k); };
     const mats = await Promise.all(G.materials.map(async (m) => {
       const p = m.pbrMetallicRoughness || {}, c = new T.Color(...(p.baseColorFactor || [1, 1, 1]).slice(0, 3));
-      c.multiplyScalar({ body: 0.52, frill: 0.52, skin: 0.58, teeth: 0.5, eye: 0.75 }[m.name] ?? 1);        // the hand torch is strong and near: keep the paint readable in it
+      c.multiplyScalar({ body: 0.52, frill: 0.52, skin: 0.58, teeth: 0.34, eye: 0.75 }[m.name] ?? 1);        // the hand torch is strong and near: keep the paint readable in it
+      if (m.name === 'gum') c.multiply(new T.Color(0.15, 0.062, 0.058));       // wet flesh: stays red, apart from teeth and lips, in the full beam
       if (m.name === 'pupils') return () => new T.MeshStandardMaterial({ color: '#050404', roughness: 0.3, metalness: 0 });   // wide black eyes that catch the torch
       const [map, rm, nm] = await Promise.all([tex(p.baseColorTexture, true), tex(p.metallicRoughnessTexture, false), tex(m.normalTexture, false)]);
       return () => {
