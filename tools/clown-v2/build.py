@@ -32,7 +32,7 @@ c=(hexc('4a1d10')*(1-V)+hexc('8c3d20')*V)*(.35+1.25*st[...,None]); cv2.imwrite('
 S=128; yy,xx=np.mgrid[0:S,0:S]/S; Q=np.stack([xx,yy*.3,yy*0],-1).reshape(-1,3); st=fbm(Q,14,4,3.).reshape(S,S); w=np.clip(yy*1.5,0,1)[...,None]; c=(hexc('6a4a2a')*(1-w)+hexc('cdb98a')*w)*(.72+.45*st[...,None]); c=np.where((yy>.93)[...,None],c*.8,c); cv2.imwrite('tex/teeth_color.png',(np.clip(c,0,1)[::-1,:,::-1]*255).astype(np.uint8)); r=np.zeros((S,S,3)); r[...,1]=.30+.35*(1-w[...,0]); cv2.imwrite('tex/teeth_rough.png',(r[::-1,:,::-1]*255).astype(np.uint8)); n=np.zeros((S,S,3)); n[...]=(255,128,128); cv2.imwrite('tex/teeth_normal.png',n.astype(np.uint8))
 # --- 頭と体のアトラス
 hd=[O['head'],O['jaw']]; bd=[O[k] for k in OB]; S=1024 if QUICK else 2048
-unwrap(hd,58); B=bakepts(hd,S); print('頭 px',np.median(B['px']),len(B['x'])/S/S); save(B,*paint_head(B),'head')
+unwrap(hd,42); B=bakepts(hd,S); print('頭 px',np.median(B['px']),len(B['x'])/S/S); save(B,*paint_head(B),'head')
 unwrap(bd,62); B=bakepts(bd,S); print('体 px',np.median(B['px']),len(B['x'])/S/S)
 # 陰りはBlenderで焼く（部品どうしを離して）
 A0=1024; im=bpy.data.images.new('ao',A0,A0,float_buffer=True); im.colorspace_settings.name='Non-Color'; keep={}

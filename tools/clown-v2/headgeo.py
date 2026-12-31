@@ -67,9 +67,10 @@ EC=[A([-.138,.070,.118]),A([.138,.070,.118])]; ER=.054
 def eyes(M):
     for k,c in enumerate(EC):
         th=np.linspace(0,np.pi*.62,11); a=np.arange(20)/20*2*np.pi; look=A([0,-.03,1.4])-c; look/=np.linalg.norm(look); s=np.cross([0,1,0],look); s/=np.linalg.norm(s); u=np.cross(look,s)
-        R=A([[c+ER*(np.cos(t)*look+np.sin(t)*(np.cos(q)*s+np.sin(q)*u)) for q in a] for t in th]); v,f=loft(R); M.add(v,f,'eye',5)
-        # 瞳は眼球の曲面に沿わせた小さな円（浮かない）
-        r=.0098 if k else .0090; th=np.linspace(0,np.arcsin(r/ER),4); R=A([[c+(ER+.0005)*(np.cos(t)*look+np.sin(t)*(np.cos(q)*s+np.sin(q)*u)) for q in a] for t in th]); v,f=loft(R); M.add(v,f,'pupils',6,np.zeros((len(v),2)))
+        sq=lambda v:c+(v-c)*A([1,.80,1])      # 少し細い目：眼球を上下にわずかにつぶす
+        R=A([[c+ER*(np.cos(t)*look+np.sin(t)*(np.cos(q)*s+np.sin(q)*u)) for q in a] for t in th]); v,f=loft(R); M.add(sq(v),f,'eye',5)
+        # 黒目は眼球の曲面に沿わせ、白目の縁がわずかに残る大きさにする（浮かない）
+        th=np.linspace(0,np.arcsin(.865 if k else .85),8); R=A([[c+(ER+.0011)*(np.cos(t)*look+np.sin(t)*(np.cos(q)*s+np.sin(q)*u)) for q in a] for t in th]); v,f=loft(R); M.add(sq(v),f,'pupils',6,np.zeros((len(v),2)))
 def orient(M):   # 面の向きは後でBlenderで統一
     return M
 
