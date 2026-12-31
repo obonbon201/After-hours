@@ -49,6 +49,17 @@
     for (const n of G.nodes) parts[n.name] = { pos: n.translation || [0, 0, 0], rot: n.rotation || [0, 0, 0, 1], mesh: n.mesh == null ? [] : G.meshes[n.mesh].primitives.map((q) => {
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(read(q.attributes.POSITION), 3)); g.setAttribute('normal', new T.BufferAttribute(read(q.attributes.NORMAL), 3)); g.setAttribute('uv', new T.BufferAttribute(read(q.attributes.TEXCOORD_0), 2)); g.setIndex(new T.BufferAttribute(read(q.indices), 1)); g.computeBoundingSphere(); return { g, m: q.material };
     }) };
+    // the light model for a distance (15 k triangles instead of 72 k): same parts, same materials, fewer polygons. Optional.
+    const farOf = new Map();
+    try {
+      const fr = await fetch('./assets/models/clown_v2_far.glb'); if (!fr.ok) throw new Error('HTTP ' + fr.status);
+      const fb = await fr.arrayBuffer(), fl = new DataView(fb).getUint32(12, true), Q = JSON.parse(new TextDecoder().decode(new Uint8Array(fb, 20, fl)));
+      const get = (i) => { const a = Q.accessors[i], v = Q.bufferViews[a.bufferView], o = 28 + fl + (v.byteOffset || 0) + (a.byteOffset || 0), A = TYPE[a.componentType], n = a.count * SIZE[a.type]; return new A(fb.slice(o, o + n * A.BYTES_PER_ELEMENT)); };
+      for (const n of Q.nodes) if (n.mesh != null && parts[n.name]) for (const q of Q.meshes[n.mesh].primitives) {
+        const near = parts[n.name].mesh.find((x) => G.materials[x.m].name === Q.materials[q.material].name); if (!near) continue;
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(get(q.attributes.POSITION), 3)); g.setAttribute('normal', new T.BufferAttribute(get(q.attributes.NORMAL), 3)); g.setAttribute('uv', new T.BufferAttribute(get(q.attributes.TEXCOORD_0), 2)); g.setIndex(new T.BufferAttribute(get(q.indices), 1)); g.computeBoundingSphere(); farOf.set(near.g, g);
+      }
+    } catch (err) { console.warn('[clown-model] no light model:', err); }
     const clips = {};
     for (const a of G.animations) { const c = clips[a.name] = { rot: {}, pos: {}, len: 0 }; for (const h of a.channels) { const s = a.samplers[h.sampler], t = read(s.input), v = read(s.output); c.len = Math.max(c.len, t[t.length - 1]); (h.target.path === 'rotation' ? c.rot : h.target.path === 'translation' ? c.pos : {})[G.nodes[h.target.node].name] = { t, v }; } }
     const seek = (t, x) => { let i = 0, j = t.length - 1; while (j - i > 1) { const m = (i + j) >> 1; if (t[m] <= x) i = m; else j = m; } return [i, j, j > i ? clamp((x - t[i]) / (t[j] - t[i]), 0, 1) : 0]; };
@@ -70,6 +81,9 @@
           const x = new T.Mesh(q.g, own[q.m] ||= mats[q.m]()); x.name = 'Clown v2 ' + n; x.userData.noBake = true;
           if (ref) { x.castShadow = ref.castShadow; x.receiveShadow = ref.receiveShadow; x.layers.mask = ref.layers.mask; x.renderOrder = ref.renderOrder; }
           o.add(x);
+          // whichever camera draws it decides: light beyond 11 m, full again within 9 m (from the next frame on)
+          const near = q.g, far = farOf.get(q.g);
+          if (far) x.onBeforeRender = (_r, _s, cam) => { const a = cam.matrixWorld.elements, b = x.matrixWorld.elements, d = Math.hypot(a[12] - b[12], a[14] - b[14]); if (x.geometry === near ? d > 11 : d < 9) x.geometry = d > 10 ? far : near; };
         }
       }
       // the mirror clown wears a stronger light of its own: carry that over
@@ -100,7 +114,24 @@
       try { const v = m.root.visible; m.root.visible = true; host.renderer.compile(host.scene, host.camera); for (const x of Object.values(own)) for (const t of [x.map, x.roughnessMap, x.normalMap]) if (t) host.renderer.initTexture(t); m.root.visible = v; } catch (err) { console.warn('[clown-model] warm-up', err); }
     };
     for (const m of AH2.clowns || []) dress(m);
+    warm(host, AH2.clowns || []);
     AH2.onClown = (m) => setTimeout(() => dress(m), 0);          // a clown made later, once its maker has set it up
     AH2.clownReady = true;
+  }
+
+  // Draw the clown and its red gaze once, unseen, with the torch on and off. A phone builds a drawing program the first time it is
+  // used; without this the game stopped for a moment when the clown first came into view, and again when LIGHT was pressed.
+  function warm(host, clowns) {
+    const R = host.renderer, scene = host.scene, torch = host.story.ah14 && host.story.ah14.torch, fx = host.effects, L = 9; if (!R || !torch || !fx || !clowns.length) return;
+    const cam = host.camera.clone(), back = [], keep = (o, k, v) => { const was = o[k]; back.push(() => { o[k] = was; }); o[k] = v; };
+    const show = (root) => { for (let o = root; o; o = o.parent) if (!o.visible) keep(o, 'visible', true); root.traverse((o) => { if (o.isMesh) { const l = o.layers.mask; back.push(() => { o.layers.mask = l; }); o.layers.enable(L); keep(o, 'frustumCulled', false); if (!o.visible) keep(o, 'visible', true); } }); };
+    try {
+      for (const m of clowns) show(m.root);
+      const g = host.world.clownGaze; if (g) show(g.root);
+      scene.traverse((o) => { if (o.isLight) { const l = o.layers.mask; back.push(() => { o.layers.mask = l; }); o.layers.enable(L); } });
+      cam.layers.set(L); const target = R.getRenderTarget(), on = torch.visible;
+      R.setRenderTarget(fx.target); for (const v of [!on, on]) { torch.visible = v; R.render(scene, cam); } R.setRenderTarget(target);
+    } catch (err) { console.warn('[clown-model] warm-up draw', err); }
+    for (const f of back.reverse()) f();
   }
 })();
