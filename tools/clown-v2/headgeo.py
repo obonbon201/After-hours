@@ -79,13 +79,13 @@ def paint_head(B):   # 1画素ごとの位置から色・粗さ・凹凸を決�
     f=lambda Q:np.where(J,jaw_full(Q),head_full(Q)); ao=1.
     for r in(.02,.05,.09): ao=ao*np.clip(.35+.65*f(P+N*r)/r,0,1)**.6
     o=outer(P); big,mid,fine=fbm(P,5,4,3.),fbm(P,16,4,9.),fbm(P,70,3,21.)
-    base=hexc('dccfb4')*(1-big[:,None])+hexc('c9b08c')*big[:,None]; base=base*(.90+.16*mid[:,None])
+    base=hexc('94897a')*(1-big[:,None])+hexc('75675a')*big[:,None]; base=base*(.86+.20*mid[:,None]); sm0=np.clip((fbm(P,5.5,4,140.)-.44)*3.2,0,1)*.55; base=base*(1-sm0[:,None])+hexc('2e2823')*sm0[:,None]
     c1=crack(P,95,4,(-.4,-.42,-.35),(.4,.42,.35),.03,8); c2=crack(P,1500,5,(-.4,-.42,-.35),(.4,.42,.35),.012,20)
     zone=np.clip((fbm(P,4.5,3,77.)-.38)*5,0,1)                                    # 細かいひびが集まる場所
     k1=np.clip(1-c1/(.0010+.0125*np.clip(fbm(P,7,3,41.)-.32,0,1)),0,1); k2=np.clip(1-c2/.0022,0,1)*zone
     chip=((fbm(P,13,4,50.)-.10*np.clip(c1/.03,0,1))>.585)&(c1<.055); chipE=np.clip((fbm(P,13,4,50.)-.10*np.clip(c1/.03,0,1)-.555)*30,0,1)*(c1<.06)*(~chip)
-    wood=hexc('7a5638')*(.75+.5*fbm(P*A([1,.25,1]),60,3,5.))[:,None]
-    C=base; C=C*(1-.35*chipE[:,None])+hexc('efe4cb')*(.35*chipE[:,None]); C=np.where(chip[:,None],wood,C)
+    wood=hexc('4f3725')*(.75+.5*fbm(P*A([1,.25,1]),60,3,5.))[:,None]
+    C=base; C=C*(1-.35*chipE[:,None])+hexc('a89c89')*(.35*chipE[:,None]); C=np.where(chip[:,None],wood,C)
     ce=np.linalg.norm((X-A([.138,.070,.19]))*A([1,1.05,.6]),axis=1); soot=np.clip((.124-ce+.03*(mid-.5))/.062,0,1)
     drip=np.clip(1-np.abs(ax-.135+.01*np.sin(y*60))/.028,0,1)*np.clip((y+.13)/.12,0,1)*(y<.05)*(fbm(P*A([1,.12,1]),75,3,8.)>.52)*(z>.05)*.65
     k=np.maximum(soot**1.1,drip)[:,None]*.96; C=C*(1-k)+hexc('17100d')*k
@@ -95,7 +95,7 @@ def paint_head(B):   # 1画素ごとの位置から色・粗さ・凹凸を決�
     # 口角から頬へ伸びる、かすれた口紅
     s=np.clip((ax-.215)/.075,0,1); sm=np.clip(1-np.abs(y-(-.050+.055*s**1.2+.012*np.sign(x)*0))/(.013*(1-s)+.002),0,1)*(ax>.205)*(ax<.275)*(z>.10)*(~J)*(fbm(P,45,3,2.)>.40)*.8; C=C*(1-sm[:,None])+red*sm[:,None]
     dn=nose(P); nk=np.clip((.010-dn+.008*(mid-.5))/.005,0,1)*(z>.22)*(~J)*np.where((fbm(P,30,3,33.)>.66),.25,1); nr=hexc('8e241c')*(.78+.4*mid[:,None]); C=C*(1-nk[:,None])+nr*nk[:,None]
-    ck=np.maximum(k1*.92,k2*.85)*(1-.55*nk)*(1-.5*lk); C=C*(1-ck[:,None])+hexc('24160f')*ck[:,None]
+    ck=np.maximum(k1*.92,k2*.85)*(1-.55*nk)*(1-.5*lk); C=C*(1-ck[:,None])+hexc('120b08')*ck[:,None]
     inn=np.clip((-.017-o)/.012,0,1)*(lip<.5); dep=np.clip((z+.06)/.30,0,1)[:,None]; mc=hexc('120606')*(1-dep)+hexc('4a1512')*dep; tong=(J&(np.abs(ell(P,(0,-.300,.075),(.085,.030,.105)))<.012))[:,None]; mc=np.where(tong,hexc('5a1f1b')*(.8+.4*mid[:,None]),mc); C=C*(1-inn[:,None])+mc*inn[:,None]
     seam=(np.clip(1-(ax-.19)/.03,0,1)<1)*np.clip((ax-.196)/.018,0,1)*J*(o>-.02)*.55; C=C*(1-seam[:,None])+hexc('2a1a12')*seam[:,None]
     grime=np.clip(1-ao,0,1)*.75*(1-inn); C=C*(1-grime[:,None])+C*hexc('5b4028')*1.1*grime[:,None]
