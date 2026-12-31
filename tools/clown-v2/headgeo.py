@@ -89,7 +89,7 @@ def gumtex(W=2048,H=512):   # 歯茎のテクスチャ：上半分=上あご、�
         C[y0:y0+hh]=c; Rg[y0:y0+hh]=.24+.13*dot+.10*mid*(1-mu); Z[y0:y0+hh]=-.00016*dot-.00030*np.exp(-((h-.085-.01*np.cos(t*np.pi))/.018)**2)+.00016*vn+.0007*(big-.5)+.00035*(mid-.5)
     gx=(np.roll(Z,-1,1)-np.roll(Z,1,1))/2/(.47/W); gy=(np.roll(Z,-1,0)-np.roll(Z,1,0))/2/(.042/(.72*hh)); gy[[0,hh-1,hh,-1]]=0; n=np.stack([-gx,-gy,np.ones_like(gx)],-1); n/=np.linalg.norm(n,axis=-1,keepdims=True); r=np.zeros((H,W,3)); r[...,1]=Rg
     for k,a in(('color',np.clip(C,0,1)[::-1,:,::-1]),('rough',r[::-1]),('normal',(n[::-1,:,::-1]*.5+.5))): cv2.imwrite(f'tex/gum_{k}.png',(a*255+.5).astype(np.uint8))
-EC=[A([-.138,.070,.125]),A([.138,.070,.125])]; ER=.043
+EC=[A([-.138,.070,.129]),A([.138,.070,.129])]; ER=.037
 def eyes(M):
     for k,c in enumerate(EC):
         th=np.linspace(0,np.pi*.62,11); a=np.arange(20)/20*2*np.pi; look=A([0,-.03,1.4])-c; look/=np.linalg.norm(look); s=np.cross([0,1,0],look); s/=np.linalg.norm(s); u=np.cross(look,s)
