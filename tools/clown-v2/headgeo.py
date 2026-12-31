@@ -96,7 +96,7 @@ def eyes(M):
         sq=lambda v:c+(v-c)*A([1,.80,1])      # 少し細い目：眼球を上下にわずかにつぶす
         R=A([[c+ER*(np.cos(t)*look+np.sin(t)*(np.cos(q)*s+np.sin(q)*u)) for q in a] for t in th]); v,f=loft(R); M.add(sq(v),f,'eye',5)
         # 黒目は眼球の曲面に沿わせ、白目の縁がわずかに残る大きさにする（浮かない）
-        th=np.linspace(0,np.arcsin(.715 if k else .70),8); un=lambda d:d/np.linalg.norm(d); R=A([[c+(ER+.0011)*un(np.cos(t)*look+np.sin(t)*(.88*np.cos(q)*s+np.sin(q)*u)) for q in a] for t in th]); v,f=loft(R); M.add(sq(v),f,'pupils',6,np.zeros((len(v),2)))
+        th=np.linspace(0,np.arcsin(.765 if k else .75),8); un=lambda d:d/np.linalg.norm(d); R=A([[c+(ER+.0011)*un(np.cos(t)*look+np.sin(t)*(.88*np.cos(q)*s+np.sin(q)*u)) for q in a] for t in th]); v,f=loft(R); M.add(sq(v),f,'pupils',6,np.zeros((len(v),2)))
 def orient(M):   # 面の向きは後でBlenderで統一
     return M
 
