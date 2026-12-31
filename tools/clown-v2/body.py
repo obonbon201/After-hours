@@ -160,4 +160,6 @@ def paint_body(B,names,ao):
     m=inn(80); C=np.where(m[:,None],L('38241b')*(.72+.55*big[:,None])*(.9+.2*fine[:,None]),C); wear=np.clip((np.maximum(np.clip((z-.40)/.12,0,1)*(y<.12),np.maximum(np.clip((-.105-z)/.04,0,1),np.clip((-.085-y)/.05,0,1)*.8)))*1.6*fbm(Q,24,4,61.)-.25,0,1); stain(wear,'8a6a4c',.75*m); R=np.where(m,.46+.30*wear+.10*(mid-.5),R); cre=np.clip(1-np.abs(((z-.20)/.030+.5*np.sin(x*25))%1-.5)/.10,0,1)*np.clip(1-np.abs(z-.215)/.06,0,1)*(y>-.07); H=np.where(m,-.0014*cre+.0007*(fine-.5)+.0006*(mid-.5),H); stain(cre,'1a100c',.55*m); st=np.clip(1-np.abs(y-soleb(z)-.062)/.0022,0,1)*((np.arctan2(x,z*.3)*38%1)>.35); stain(st,'b09a70',.6*m)
     m=inn(81); C=np.where(m[:,None],L('241812')*(.7+.6*mid[:,None]),C); e=np.clip((y-soleb(z)-.024)/.008,0,1); stain(e*mid,'6b5038',.8*m); stain((y<soleb(z)+.004)*fbm(Q,14,3,5.),'6a5a45',.6*m); R=np.where(m,.80,R)
     g=np.clip(1.15-ao*1.15,0,1)**.9; C=C*(1-(.78*g)[:,None])+C*L('4a3424')*(.78*g)[:,None]*.8
+    # 全体を煤けさせる：色味は残して暗くし、黒ずみのむらを重ねる
+    sm=np.clip((fbm(Q,4.5,4,140.)-.43)*3.2,0,1)*.50; C=C*.70; C=C*(1-sm[:,None])+L('1b1512')*sm[:,None]
     R=np.clip(R+.10*g,.2,.95); return C,R,H
