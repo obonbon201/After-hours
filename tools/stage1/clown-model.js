@@ -27,9 +27,9 @@
     const image = async (i, srgb) => {
       const d = G.images[G.textures[i].source], v = G.bufferViews[d.bufferView], url = URL.createObjectURL(new Blob([new Uint8Array(buf, base + (v.byteOffset || 0), v.byteLength)], { type: d.mimeType }));
       const im = new Image(); im.src = url; await im.decode(); URL.revokeObjectURL(url);
-      let src = im; const max = small && !/head/.test(d.name) ? (srgb ? 1024 : 512) : 2048;
-      if (im.width > max) { src = document.createElement('canvas'); src.width = src.height = max; src.getContext('2d').drawImage(im, 0, 0, max, max); }
-      const t = new T.CanvasTexture(src); t.flipY = false; t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = srgb ? T.SRGBColorSpace : ''; t.anisotropy = small ? 2 : 4; return t;
+      let src = im; const max = !small ? 2048 : /head_color/.test(d.name) ? 2048 : /color|head_normal/.test(d.name) ? 1024 : 512, k = Math.min(1, max / im.width);
+      if (k < 1) { src = document.createElement('canvas'); src.width = Math.round(im.width * k); src.height = Math.round(im.height * k); src.getContext('2d').drawImage(im, 0, 0, src.width, src.height); }
+      const t = new T.CanvasTexture(src); t.flipY = false; t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = srgb ? T.SRGBColorSpace : ''; t.anisotropy = small ? 2 : 4; (window.__ahStatic ||= []).push(t); return t;
     };
     const cache = new Map(), tex = (ref, srgb) => { if (!ref) return Promise.resolve(null); const k = ref.index + (srgb ? 's' : 'l'); if (!cache.has(k)) cache.set(k, image(ref.index, srgb)); return cache.get(k); };
     const mats = await Promise.all(G.materials.map(async (m) => {
@@ -116,6 +116,7 @@
     for (const m of AH2.clowns || []) dress(m);
     warm(host, AH2.clowns || []);
     AH2.onClown = (m) => setTimeout(() => dress(m), 0);          // a clown made later, once its maker has set it up
+    AH2.lighten && AH2.lighten(host);
     AH2.clownReady = true;
   }
 
