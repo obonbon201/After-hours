@@ -247,13 +247,16 @@
     const addTarget = (t) => { if (!world.interactables.includes(t)) world.interactables.push(t); };
 
     // The clown wakes the moment the first fuse is taken (before, it only came with the power).
-    // first = the pickup itself: it appears far off in the park at once and its voice carries over;
+    // first = the id of the pickup itself: it appears at once and its voice carries over;
     // otherwise (a resumed save, after a rewind) it simply comes back on its rounds.
+    // Where it appears: on the way to the other fuse. Taken in the car park -> by the carousel; taken by the carousel ->
+    // just inside the entrance gate.
+    const APPEAR = { 'fuse-yard': [[0, -2.5], [-9.5, -9], [9.5, -9]], 'fuse-bench': [[0, 30], [-4, 29.5], [5, 29.5]] };
     const clownWakes = (first) => {
       const s = s14(), k = s && s.stalker;
       if (!k || story.stage !== 1 || k.state !== 'dormant') return;
       if (!first) { k.activate(s.t, 6); return; }
-      k.spawnFar(s.t, 7);
+      k.spawnFar(s.t, 7, APPEAR[first]);
       try { s.s15 && s.s15.say && s.s15.say('fuseLine', k); } catch (e) { console.warn('[power-restore] clown line', e); }
       setTimeout(() => say('見つからないように進む。見つかったら角を曲がって視線を切り、ロッカーやゴミ箱に隠れる。', 7), 4200);
     };
@@ -274,6 +277,12 @@
       if (!leverAnim && !pulling) arm.rotation.z = story.stage >= 2 ? DOWN : UP;
     };
     sync();
+    // Its map of the park is drawn up while it still sleeps (and again when a gate or door changes), so nothing is left to
+    // work out at the moment it appears.
+    setInterval(() => {
+      const s = s14(), k = s && s.stalker; if (!k || k.state !== 'dormant' || !k.nav || story.stage > 1) return;
+      if (k.nav.revision !== world.collisionRevision) try { k.nav.rebuild(); } catch (e) { console.warn('[power-restore] map', e); }
+    }, 400);
 
     const interact = (id) => {
       const p = pickups.find((q) => q.id === id);
@@ -283,7 +292,7 @@
         tone(320, 0.1); setTimeout(() => tone(480, 0.08), 90);
         const n = picked();
         say(`ヒューズを手に入れた。 ${n}/${NEED}　メンテナンス室のヒューズボックスへ。`, 3.5);
-        if (n === 1) clownWakes(true);
+        if (n === 1) clownWakes(id);
         sync(); story.save && story.save(); story.objective && story.objective();
         return;
       }

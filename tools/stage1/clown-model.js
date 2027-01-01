@@ -125,7 +125,7 @@
   function warm(host, clowns) {
     const R = host.renderer, scene = host.scene, torch = host.story.ah14 && host.story.ah14.torch, fx = host.effects, L = 9; if (!R || !torch || !fx || !clowns.length) return;
     const cam = host.camera.clone(), back = [], keep = (o, k, v) => { const was = o[k]; back.push(() => { o[k] = was; }); o[k] = v; };
-    const show = (root) => { for (let o = root; o; o = o.parent) if (!o.visible) keep(o, 'visible', true); root.traverse((o) => { if (o.isMesh) { const l = o.layers.mask; back.push(() => { o.layers.mask = l; }); o.layers.enable(L); keep(o, 'frustumCulled', false); if (!o.visible) keep(o, 'visible', true); } }); };
+    const show = (root) => { for (let o = root; o; o = o.parent) if (!o.visible) keep(o, 'visible', true); root.traverse((o) => { if (o.isMesh || o.isSprite) { const l = o.layers.mask; back.push(() => { o.layers.mask = l; }); o.layers.enable(L); keep(o, 'frustumCulled', false); if (!o.visible) keep(o, 'visible', true); } }); };
     try {
       for (const m of clowns) show(m.root);
       const g = host.world.clownGaze; if (g) show(g.root);
