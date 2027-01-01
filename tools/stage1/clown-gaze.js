@@ -1,6 +1,8 @@
 /* Stage 1: the clown's gaze made visible. A dim red cone comes out of each eye and both land on one circle of light,
  * 8 m across, on the ground ahead (69 degrees up from straight down: about 8 m in front of its feet).
  *  - it points where the head points, so it sweeps as the clown turns;
+ *  - once it has found you the circle is on you, and stays on you until it catches you or loses you; while you are out of
+ *    its sight for a moment it lies where it believes you went;
  *  - walls and buildings stop it: the light climbs the wall instead of passing through;
  *  - it is a picture of the gaze only. The rules for being seen are unchanged (S14Stalker.canSee).
  * Unlit additive geometry: no real lights, three small draw calls. */
@@ -70,7 +72,7 @@
     const eyes = [0, 1].map(() => { const s = new T.Mesh(new T.PlaneGeometry(0.3, 0.3), eyeMat); s.renderOrder = 6; root.add(s); return s; });
 
     const E = [new T.Vector3(), new T.Vector3()], F = new T.Vector3(), near = [];
-    let dirX = 0, dirZ = 1, level = 0, last = 0;
+    let dirX = 0, dirZ = 1, level = 0, last = 0, aimX = 0, aimZ = 0, held = 0;
     // how far along the ray from the eyes to (x, z) the first wall stands (1 = nothing in the way)
     const reach = (ox, oz, x, z) => {
       let best = 1; const dx = x - ox, dz = z - oz, len = Math.hypot(dx, dz) || 1;
@@ -99,7 +101,12 @@
       const s = level < 0.1 ? 1 : 1 - Math.exp(-dt * 9);   // follows the head, without its shivers
       dirX += (F.x - dirX) * s; dirZ += (F.z - dirZ) * s; const l = Math.hypot(dirX, dirZ) || 1; dirX /= l; dirZ /= l;
       const ox = (E[0].x + E[1].x) / 2, oy = (E[0].y + E[1].y) / 2, oz = (E[0].z + E[1].z) / 2, R = DIAMETER / 2;
-      const ahead = (oy - FLOOR) * Math.tan(ANGLE), cx = ox + dirX * ahead, cz = oz + dirZ * ahead, far = ahead + R;
+      const ahead = (oy - FLOOR) * Math.tan(ANGLE), bx = ox + dirX * ahead, bz = oz + dirZ * ahead;
+      // on the hunt: the circle goes to you (quickly, not at once) and comes back to the path ahead when it gives up
+      const mark = st === 'chase' ? (k.seen || !k.trail ? host.player.position : k.trail) : null;
+      if (mark) { if (!held) { aimX = bx; aimZ = bz; } const q = 1 - Math.exp(-dt * 8); aimX += (mark.x - aimX) * q; aimZ += (mark.z - aimZ) * q; }
+      held = level < 0.1 ? 0 : Math.max(0, Math.min(1, held + dt * (mark ? 6 : -1.6)));
+      const h = held * held * (3 - 2 * held), cx = bx + (aimX - bx) * h, cz = bz + (aimZ - bz) * h, far = Math.hypot(cx - ox, cz - oz) + R;
       near.length = 0;
       for (const c of world.colliders) {
         if (c.disabled || SEE_THROUGH.has(c.kind) || Math.max(c.maxX - c.minX, c.maxZ - c.minZ) < 1.2) continue;   // posts and boxes do not cut it
