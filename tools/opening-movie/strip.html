@@ -1,0 +1,4 @@
+<!DOCTYPE html><meta charset=utf-8><body style="margin:0"><canvas id=c></canvas><canvas id=f style="display:none"></canvas><script>window.AHFilmBox={w:1365,h:768,lines:768}</script><script src="opening-cartoon.js"></script><script>
+const film=AHOpeningCartoon.create(f),g=c.getContext('2d');
+function strip(ts,cols,w,crop){const h=crop?Math.round(w*crop[3]/crop[2]):Math.round(w*9/16);c.width=cols*w;c.height=Math.ceil(ts.length/cols)*h;ts.forEach((t,i)=>{film.render(t+1e-3);const x=i%cols*w,y=Math.floor(i/cols)*h,S=f.width/1280;if(crop)g.drawImage(f,crop[0]*S,crop[1]*S,crop[2]*S,crop[3]*S,x,y,w,h);else g.drawImage(f,x,y,w,h);g.fillStyle='#fff';g.fillRect(x,y,62,17);g.fillStyle='#000';g.font='13px sans-serif';g.fillText(t.toFixed(2),x+4,y+13)})}
+</script>
