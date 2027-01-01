@@ -27,6 +27,7 @@
     posterFoot: 'MAKE MEMORIES',                       // v1.8 commercial on-screen copy
     endCopy: 'あなたの笑顔を、いつまでも。',            // v1.8 slogan (CM5)
     captions: true,
+    footsteps: false,       // the patter of feet in the sound track (true brings it back)
     duration: 56,
     narration: {
       file: './narrator-cm.wav',

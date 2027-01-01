@@ -27,6 +27,7 @@
     posterFoot: 'MAKE MEMORIES',                       // v1.8 commercial on-screen copy
     endCopy: 'あなたの笑顔を、いつまでも。',            // v1.8 slogan (CM5)
     captions: true,
+    footsteps: false,       // the patter of feet in the sound track (true brings it back)
     duration: 56,
     narration: {
       file: './narrator-cm.wav',
@@ -2061,7 +2062,7 @@
     at(54.12, (a) => { music.gain.setTargetAtTime(0.0001, a + 0.9, 0.3); });
     // ---- the animation's own sounds
     for (const [t, kind, who, v] of animationCues()) {
-      if (kind === 'step') at(t, (a) => I.step(a, who, v));
+      if (kind === 'step') CONFIG.footsteps && at(t, (a) => I.step(a, who, v));
       else if (kind === 'land') at(t, (a) => (who === 'clown' ? null : I.pizz(a, NOTE.C5 * (1 + v / 200), 0.07)));
       else if (kind === 'clap') at(t, (a) => I.clap(a, 0.06 * v));
       else if (kind === 'throw') at(t, (a) => I.block(a, 0.03, 1600));
