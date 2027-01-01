@@ -3,7 +3,7 @@
 <title>オープニングムービー</title>
 <meta name="claude:search" content="AFTER HOURS のオープニングムービーを単独で再生するプレーヤー。1940年代風の手描きアニメで、遊園地に来た家族とピエロの一日を描く56秒の短編。再生、コマ送り、8つの場面への移動ができ、いま見ている場面と秒数を表示する。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Shippori+Mincho:wght@700&display=swap">
 <style>
 :root{--ground:#7c2418;--deep:#4d140d;--cream:#f6ead0;--gold:#f0b93f;--ink:#2b1c17}
 *{box-sizing:border-box;min-width:0}
@@ -22,7 +22,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 #big i{display:grid;place-items:center;width:clamp(72px,13vw,124px);aspect-ratio:1;border-radius:50%;background:var(--gold);box-shadow:0 0 0 6px #2b1c1766}
 #big svg{width:44%;margin-left:8%;fill:var(--ink)}
 #big[hidden]{display:none}
-#cap{position:absolute;left:50%;bottom:4.5%;transform:translateX(-50%);width:max-content;max-width:90%;background:var(--cream);color:var(--ink);border:2px solid var(--ink);border-radius:6px;padding:.2em .9em;font-weight:700;font-size:clamp(13px,2.1vw,24px);text-align:center;word-break:keep-all;overflow-wrap:anywhere;pointer-events:none}
+#stage{container-type:size}
+#cap{position:absolute;left:3.2%;top:50%;transform:translateY(-50%);writing-mode:vertical-rl;white-space:pre;background:var(--cream);color:var(--ink);border:2px solid var(--ink);border-radius:6px;padding:.9em .4em;font-family:"Hiragino Mincho ProN","Shippori Mincho",serif;font-weight:700;font-size:max(10px,4.4cqh);line-height:1.55;letter-spacing:.06em;pointer-events:none}
 #cap:empty{display:none}
 </style>
 <section class="screen"><div id="stage"><canvas id="film" width="1280" height="720" aria-label="オープニングムービー"></canvas><div id="cap" aria-live="off"></div><button id="big" aria-label="再生"><i><svg viewBox="0 0 10 12"><path d="M0 0v12l10-6z"/></svg></i></button></div></section>

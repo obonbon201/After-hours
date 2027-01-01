@@ -32,12 +32,12 @@
       file: './narrator-cm.wav',
       gain: 0.9,
       lines: [
-        { id: 'CM1', at: 3.05, from: 0.08, to: 2.42, text: 'ようこそ、​スターライト・ワンダーパークへ！', status: 'recorded' },
-        { id: 'CM2', at: 11.15, from: 3.0, to: 7.5, text: 'ここは、​子どもも大人も​笑顔になれる​夢の遊園地。', status: 'recorded' },
+        { id: 'CM1', at: 3.05, from: 0.08, to: 2.42, text: 'ようこそ、\nスターライト・ワンダーパークへ！', status: 'recorded' },
+        { id: 'CM2', at: 11.15, from: 3.0, to: 7.5, text: 'ここは、子どもも大人も\n笑顔になれる夢の遊園地。', status: 'recorded' },
         { id: 'CM3', at: 0, from: 8.08, to: 13.25, text: 'きらめくメリーゴーランド、​不思議な鏡の館、​楽しいゲームセンター。', status: 'recorded', enabled: false },
         { id: 'S03', at: 21.2, from: 0, to: 0, text: '愉快な仲間たちが、​あなたをお待ちしています！', status: 'not recorded', enabled: false, file: null },
-        { id: 'CM4', at: 36.7, from: 13.85, to: 16.86, text: '大切な人と、​忘れられない思い出を。', status: 'recorded' },
-        { id: 'CM5', at: 48.95, from: 17.44, to: 20.9, text: 'スターライト・ワンダーパーク。​あなたの笑顔を、​いつまでも。', status: 'recorded' },
+        { id: 'CM4', at: 36.7, from: 13.85, to: 16.86, text: '大切な人と、\n忘れられない思い出を。', status: 'recorded' },
+        { id: 'CM5', at: 48.95, from: 17.44, to: 20.9, text: 'スターライト・ワンダーパーク。\nあなたの笑顔を、いつまでも。', status: 'recorded' },
       ],
     },
   };
@@ -2200,9 +2200,8 @@
   // ------------------------------------------------------------------ the tape programme the game plays
   // kit: { end(tape), skip(show, fn), setFrame(top, footer), text(str), time(sec) } from the payload's S14Tape.
   const CSS = `#tape.ahc-film{background:#050302}#tape.ahc-film #tape-image{opacity:1;object-fit:fill}#tape.ahc-film .tape-top{font-size:0}#tape.ahc-film .tape-top>span{display:none}#tape.ahc-film .tape-footer{display:none}#tape.ahc-film #tape-text{visibility:hidden}
-#tape.ahc-film.ahc-cap #tape-text{visibility:visible;word-break:keep-all;overflow-wrap:anywhere;line-break:strict;margin:auto auto max(12px,calc(env(safe-area-inset-bottom) + 6px));padding:5px 20px 6px;max-width:min(90vw,820px);background:#f6ead0;border:2px solid #2b1c17;border-radius:6px;box-shadow:2px 3px 0 rgba(43,28,23,.55);font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic","Meiryo",sans-serif;font-weight:700;font-size:clamp(15px,2.2vw,23px);line-height:1.5;letter-spacing:.04em;color:#2b1c17;text-shadow:none}
-#tape.ahc-film.ahc-cap #tape-text:empty{visibility:hidden}
-@media (max-width:600px){#tape.ahc-film.ahc-cap #tape-text{font-size:15px;padding:4px 12px 5px}}`;
+#tape.ahc-film.ahc-cap #tape-text{visibility:visible;position:absolute;left:max(3.2vw,calc(env(safe-area-inset-left) + 8px));right:auto;top:50%;bottom:auto;transform:translateY(-50%);margin:0;writing-mode:vertical-rl;white-space:pre;text-align:start;padding:16px 7px;width:auto;height:auto;max-width:none;max-height:94vh;background:#f6ead0;border:2px solid #2b1c17;border-radius:6px;box-shadow:2px 3px 0 rgba(43,28,23,.55);font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-weight:700;font-size:clamp(13px,min(4.5vh,3.6vw),34px);line-height:1.55;letter-spacing:.06em;color:#2b1c17;text-shadow:none}
+#tape.ahc-film.ahc-cap #tape-text:empty{visibility:hidden}`;
   function makeProgram(kit) {
     let film = null, score = null, next = 0, lastFrame = -1, sizeKey = '', voices = [], played = new Set(), caption = '';
     const lines = voicedLines();
