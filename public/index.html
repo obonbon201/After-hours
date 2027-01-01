@@ -9390,8 +9390,15 @@ body.stage2-map-open #stage2-hud > :not(#stage2-map-button) { visibility: hidden
   // Safari gives out canvases that stay empty once a page has used its share: the scenery then vanishes and only the
   // black base and the line-drawn cast remain. Look at every painted layer; if one is empty, paint them all smaller.
   function painted(S) {
-    const p = mkCanvas(48, 24), g = p.getContext('2d', { willReadFrequently: true }); if (!g) return false;
-    for (const cv of [S.sky, ...Object.values(S.layers).flatMap((l) => l.tiles.map((t) => t.cv))]) { g.clearRect(0, 0, 48, 24); g.drawImage(cv, 0, 0, 48, 24); if (!g.getImageData(0, 0, 48, 24).data.some((v, i) => i % 4 === 3 && v > 8)) return false; }
+    // put one solid dot in a corner of each layer, see whether it is there, and put the corner back as it was
+    const p = mkCanvas(1, 1), g = p.getContext('2d', { willReadFrequently: true }), q = mkCanvas(1, 1), h = q.getContext('2d'); if (!g || !h) return false;
+    for (const cv of [S.sky, ...Object.values(S.layers).flatMap((l) => l.tiles.map((t) => t.cv))]) {
+      const c = cv.getContext('2d'); if (!c) return false;
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+      h.clearRect(0, 0, 1, 1); h.drawImage(cv, 0, 0, 1, 1, 0, 0, 1, 1); c.fillStyle = '#fff'; c.fillRect(0, 0, 1, 1);
+      g.clearRect(0, 0, 1, 1); g.drawImage(cv, 0, 0, 1, 1, 0, 0, 1, 1); const ok = g.getImageData(0, 0, 1, 1).data[3] > 200;
+      c.clearRect(0, 0, 1, 1); c.drawImage(q, 0, 0); c.restore(); if (!ok) return false;
+    }
     return true;
   }
   function fitView(cv) {

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>オープニングムービー</title>
+<meta name="claude:search" content="AFTER HOURS のオープニングムービーを単独で再生するプレーヤー。1940年代風の手描きアニメで、遊園地に来た家族とピエロの一日を描く56秒の短編。再生、コマ送り、8つの場面への移動ができ、いま見ている場面と秒数を表示する。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+:root{--ground:#7c2418;--deep:#4d140d;--cream:#f6ead0;--gold:#f0b93f;--ink:#2b1c17}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--cream);font:500 16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip;color-scheme:dark}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.screen{background:var(--deep);display:grid;justify-items:center}
+#stage{position:relative;width:min(100%,calc((100svh - 132px)*16/9));aspect-ratio:16/9;background:#050302;overflow:hidden}
+@media(max-height:500px){#stage{width:min(100%,calc((100svh - 64px)*16/9))}}
+#stage:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;display:grid;place-items:center}
+#film{display:block;width:100%;height:100%;object-fit:contain}
+#big{position:absolute;inset:0;display:grid;place-items:center;width:100%}
+#big i{display:grid;place-items:center;width:clamp(72px,13vw,124px);aspect-ratio:1;border-radius:50%;background:var(--gold);box-shadow:0 0 0 6px #2b1c1766}
+#big svg{width:44%;margin-left:8%;fill:var(--ink)}
+#big[hidden]{display:none}
+#cap{position:absolute;left:50%;bottom:4.5%;transform:translateX(-50%);width:max-content;max-width:90%;background:var(--cream);color:var(--ink);border:2px solid var(--ink);border-radius:6px;padding:.2em .9em;font-weight:700;font-size:clamp(13px,2.1vw,24px);text-align:center;word-break:keep-all;overflow-wrap:anywhere;pointer-events:none}
+#cap:empty{display:none}
+</style>
+<section class="screen"><div id="stage"><canvas id="film" width="1280" height="720" aria-label="オープニングムービー"></canvas><div id="cap" aria-live="off"></div><button id="big" aria-label="再生"><i><svg viewBox="0 0 10 12"><path d="M0 0v12l10-6z"/></svg></i></button></div></section>
+<style>
+.bar{display:flex;align-items:center;gap:6px;padding:10px 16px;background:var(--ink);flex-wrap:wrap}
+.bar button{min-width:44px;height:44px;border-radius:8px;display:grid;place-items:center;padding:0 10px;font-weight:700}
+.bar button:hover{background:#ffffff1f}.bar svg{width:20px;height:20px;fill:currentColor}
+#play{background:var(--gold);color:var(--ink);width:56px}#play:hover{background:#ffd06a}
+#seek{flex:1 1 180px;height:44px;margin:0 6px;accent-color:var(--gold);cursor:pointer}
+#now{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+</style>
+<div class="bar"><button id="play" aria-label="再生・一時停止"><svg viewBox="0 0 20 20"><path id="icon" d="M4 2v16l13-8z"/></svg></button><button id="back" aria-label="1コマ戻る"><svg viewBox="0 0 20 20"><path d="M4 3h3v14H4zM17 3v14L8 10z"/></svg></button><button id="fwd" aria-label="1コマ進む"><svg viewBox="0 0 20 20"><path d="M13 3h3v14h-3zM3 3v14l9-7z"/></svg></button><input id="seek" type="range" min="0" max="56" step="0.0416667" value="0" aria-label="再生位置"><span id="now">場面1　0.0秒</span><button id="full">全画面</button></div>
+<style>
+.reel{padding:28px 16px 40px;max-width:1272px;margin:auto}
+h1{font-size:clamp(26px,4vw,40px);font-weight:900;line-height:1.15;margin:0 0 6px;word-break:auto-phrase}
+.reel p{margin:0 0 20px;max-width:46em}
+#shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 14px;list-style:none;margin:0;padding:0}
+#shots button{display:block;width:100%;text-align:left}
+#shots canvas{display:block;width:100%;aspect-ratio:16/9;background:var(--deep);border-radius:6px;outline:4px solid transparent}
+#shots [aria-current=true] canvas{outline-color:var(--gold)}
+#shots b{display:block;margin-top:8px;font-weight:700;line-height:1.35}
+#shots span{font-size:14px;font-variant-numeric:tabular-nums}
+@media(max-width:600px){#shots{grid-template-columns:repeat(2,minmax(0,1fr))}#shots li:last-child{grid-column:1/-1}}
+</style>
+<main class="reel"><h1>スターライト・ワンダーパークの一日</h1><p>AFTER HOURS のオープニングです。全56秒。直したい所は「場面3、22秒あたりの手」のように、場面と秒数で伝えてください。</p><ol id="shots"></ol></main>
+<script src="opening-cartoon.js"></script>
+<script>
+{
+const $ = (i) => document.getElementById(i), A = window.AHOpeningCartoon, END = A.duration, FPS = A.fps;
+// [始まり, 見出し, 一覧に出すコマ]
+const SHOTS = [[0,'ピエロのお出迎え',5.2],[7.55,'家族がやってくる',12.6],[17.95,'ピエロと家族の出会い',23.3],[30.95,'園内をお散歩',32.4],[34,'ピエロのジャグリング',34.9],[36.6,'家族の思い出',38.5],[40.6,'みんなで記念写真',43],[44,'ポスター',47],[48.4,'おわりのあいさつ',52.5]];
+const phone = matchMedia('(pointer:coarse)').matches, stage = $('stage'), cv = $('film');
+const box = () => { const r = stage.getBoundingClientRect(); window.AHFilmBox = { w: r.width, h: r.width * 9 / 16, lines: phone ? 720 : 1080 }; };
+let film, t = 0, playing = false, ctx = null, score = null, next = 0, voice = null, bytes = null, said = new Set(), cuts = [], from = null, shown = -1, master = null;
+const lines = A.config.narration.lines.filter((l) => l.enabled !== false && l.status === 'recorded' && l.to > l.from);
+fetch('narrator-cm.wav').then((r) => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then((b) => { bytes = b; }).catch((e) => console.warn('ナレーションを読み込めません', e));
+
+const shotAt = (x) => { let k = 0; SHOTS.forEach((s, i) => { if (x >= s[0] - 1e-3) k = i; }); return k; };
+function draw(force) {
+  const f = Math.floor(t * FPS + 1e-3); if (f === shown && !force) return; shown = f; film.render(Math.min(t, END - 0.01));
+  const l = lines.find((q) => t >= q.at - 0.05 && t < q.at + q.to - q.from + 0.3), k = shotAt(t); $('cap').textContent = l ? l.text : '';
+  $('now').textContent = `場面${k + 1}　${t.toFixed(1)}秒`; if (document.activeElement !== $('seek') || playing) $('seek').value = t;
+  document.querySelectorAll('#shots button').forEach((b, i) => b.setAttribute('aria-current', i === k));
+}
+const icon = () => { $('icon').setAttribute('d', playing ? 'M4 2h4v16H4zM12 2h4v16h-4z' : 'M4 2v16l13-8z'); $('big').hidden = playing || t > 0; };
+function hush() { score && score.stop(); score = null; for (const c of cuts) try { c.stop(); } catch {} cuts = []; }
+async function play() {
+  if (t >= END - 0.1) t = 0;
+  playing = true; icon();
+  try {
+    ctx ||= new (window.AudioContext || window.webkitAudioContext)(); if (!master) { master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination); }
+    await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 400))]);
+    if (!voice && bytes) voice = await ctx.decodeAudioData(bytes.slice(0));
+    if (!playing) return;
+    hush(); score = A.score(ctx, master); score.begin(ctx.currentTime); said = new Set();
+    next = score.events.findIndex((e) => e[0] >= t - 0.01); if (next < 0) next = score.events.length; if (t > 0.05) { const reel = score.events.find((e) => e[0] === 0); reel && reel[1](ctx.currentTime); }
+  } catch (e) { console.warn('音なしで再生します', e); score = null; }
+  from = { t, a: ctx ? ctx.currentTime : 0, p: performance.now() }; requestAnimationFrame(tick);
+}
+function pause() { playing = false; hush(); icon(); }
+function tick() {
+  if (!playing) return;
+  const live = ctx && ctx.state === 'running'; t = from.t + (live ? ctx.currentTime - from.a : (performance.now() - from.p) / 1000);
+  if (t >= END) { t = END; pause(); t = 0; draw(true); icon(); return; }
+  if (score && live) {
+    const a = ctx.currentTime; while (next < score.events.length && score.events[next][0] <= t + 0.32) { try { score.events[next][1](Math.max(a, a + score.events[next][0] - t)); } catch {} next++; }
+    if (voice) for (const l of lines) { if (said.has(l.id) || l.at > t + 0.3) continue; said.add(l.id); const late = Math.max(0, t - l.at), len = l.to - l.from; if (late > len - 0.3) continue; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = voice; g.gain.value = A.config.narration.gain; s.connect(g).connect(master); s.start(a + Math.max(0, l.at - t), l.from + late, len - late); cuts.push(s); }
+  }
+  draw(); requestAnimationFrame(tick);
+}
+function go(x, run = playing) { const was = playing; playing = false; hush(); t = Math.max(0, Math.min(END - 0.05, x)); draw(true); icon(); if (run) setTimeout(play, was ? 60 : 0); }
+
+box(); film = A.create(cv);
+// 場面の一覧は、ムービー自身から描いたコマ
+SHOTS.forEach(([s, name, at], i) => { const li = document.createElement('li'), b = document.createElement('button'), c = document.createElement('canvas'), h = document.createElement('b'), n = document.createElement('span'); c.width = 480; c.height = 270; h.textContent = `${i + 1}. ${name}`; n.textContent = `${s.toFixed(1)}〜${(SHOTS[i + 1]?.[0] ?? END).toFixed(1)}秒`; b.append(c, h, n); li.append(b); $('shots').append(li); b.onclick = () => { go(s + 0.02, true); scrollTo({ top: 0, behavior: 'smooth' }); }; });
+let k = 0; const thumbs = () => { if (k >= SHOTS.length) return; if (!playing) { film.render(SHOTS[k][2]); document.querySelectorAll('#shots canvas')[k].getContext('2d').drawImage(cv, 0, 0, 480, 270); k++; draw(true); if (t === 0) film.render(5.2); } setTimeout(thumbs, playing ? 1000 : 30); };
+film.render(5.2); setTimeout(thumbs, 60); icon();
+
+$('play').onclick = () => playing ? pause() : play(); $('big').onclick = play; cv.onclick = () => playing ? pause() : play();
+$('back').onclick = () => go(t - 1 / FPS, false); $('fwd').onclick = () => go(t + 1 / FPS, false);
+let resume = false, held = false; $('seek').oninput = (e) => { if (!held) { resume = playing; held = true; } go(+e.target.value, false); }; $('seek').onchange = () => { held = false; if (resume) play(); resume = false; };
+if (stage.requestFullscreen) $('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : stage.requestFullscreen().catch(() => {}); else $('full').remove();
+addEventListener('keydown', (e) => { if (e.target.closest('button') && e.key === ' ') return; if (e.key === ' ') { e.preventDefault(); playing ? pause() : play(); } else if (e.target.id !== 'seek' && e.key === 'ArrowRight') go(t + 1 / FPS, false); else if (e.target.id !== 'seek' && e.key === 'ArrowLeft') go(t - 1 / FPS, false); });
+let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { box(); t === 0 && !playing ? film.render(5.2) : draw(true); }, 200); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && playing) pause(); });
+}
+</script></body></html>
