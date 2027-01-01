@@ -112,8 +112,8 @@
 
   // ===== SCENE 06 — エンディング (48.4 - 56): the end card; the clown says goodbye from the side ======================
   {
-    const cl = actor('clown', { name: 'clown', z: 1, k: 0.86, gy: 772, def: { face: -1, x: 900, mS: 1, mO: 0.3 } }); cl.holds.push({ side: 1, w: 'tb', brim: 31 }); clearBlinks(cl, 49, 52); clearBlinks(cl, 52.8, 56.2); blink(cl, 51.5);
-    SET(cl, 49.4, { hdY: 0.4, cY: 0.3, mO: 0.5 }); hop(cl, 49.7, 50.18, 900, 392, 150);
+    const cl = actor('clown', { name: 'clown', z: 1, k: 0.86, gy: 772, def: { face: -1, x: 990, mS: 1, mO: 0.3 } }); cl.holds.push({ side: 1, w: 'tb', brim: 31 }); clearBlinks(cl, 49, 52); clearBlinks(cl, 52.8, 56.2); blink(cl, 51.5);
+    SET(cl, 49.4, { hdY: 0.4, cY: 0.3, mO: 0.5 }); hop(cl, 49.7, 50.18, 990, 392, 150);
     // he finds us; a smile; and then the hand comes up and turns at the wrist
     look(cl, 50.3, 0, 0); pose(cl, 50.36, 6, { hdY: 0, cY: 0.08, hdR: 0.06, mO: 0.2, lU: 0.95, lL: 0.3, bH: 0.5 }, 'io'); pose(cl, 50.52, 8, { aR: 142, rR: 0.86, gR: 'open', wR: 0.2, mO: 0.5, sR: 0.2, aL: 24, rL: 0.54, zL: 0.5, gL: 'flat' }, 'os'); M(cl, 50.74, 50.86, { wv: 1.6 }, 'io');
     M(cl, 52.8, 52.96, { wv: 0 }, 'io'); pose(cl, 52.98, 7, { aR: 128, rR: 0.7, gR: 'grip', wR: 0 }, 'io', { lag: 0 }); M(cl, 53.08, 53.22, { tb: 1 }, 'io'); SET(cl, 53.1, { ohR: 3 });

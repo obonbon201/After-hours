@@ -451,13 +451,36 @@
       if (p && p.then) p.then((b) => { VOICE.buf = b; }).catch(() => { VOICE.failed = true; });
     } catch (_) { VOICE.failed = true; }
   }
-  loadVoice();
+  if (!CONFIG.video) loadVoice();
+
+  // ------------------------------------------------------------------ the film as a file
+  // The whole file is fetched in the background while the title is up and played from memory (no range requests, no
+  // stalls). The picture is a muted inline <video>; the sound is a separate track on the game's own sound clock, and the
+  // picture is held to that clock.
+  const VID = { blob: null, url: '', sound: null, buf: null, decoding: false, failed: false, silent: false, used: false, el: null };
+  function loadVideo() {
+    const get = (f, k) => fetch(f, { priority: 'low' }).then((q) => (q.ok ? q[k]() : Promise.reject(new Error('HTTP ' + q.status))));
+    get(CONFIG.video.file, 'blob').then((b) => { VID.blob = b.type.startsWith('video/') ? b : new Blob([b], { type: 'video/mp4' }); }).catch((err) => { VID.failed = true; loadVoice(); console.warn('opening: film file unavailable, drawing it live:', err && err.message); });
+    get(CONFIG.video.audio, 'arrayBuffer').then((b) => { VID.sound = b; }).catch((err) => { VID.silent = true; loadVoice(); console.warn('opening: sound file unavailable, playing it live:', err && err.message); });
+    const v = (VID.el = document.createElement('video')); v.id = 'ahc-video'; v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = 'auto'; v.disablePictureInPicture = true; for (const k of ['muted', 'playsinline', 'webkit-playsinline']) v.setAttribute(k, ''); v.setAttribute('aria-hidden', 'true');
+    // a phone in low-power mode plays nothing that no touch has asked for: the first tap on the title asks for it
+    const bless = () => { removeEventListener('click', bless, true); removeEventListener('touchend', bless, true); if (VID.used) return; try { attachVideo(); if (VID.url) { const q = v.play(); q && q.then(() => { if (!VID.used) v.pause(); }).catch(() => {}); } else v.load(); } catch (_) {} };
+    addEventListener('click', bless, true); addEventListener('touchend', bless, true);
+  }
+  function attachVideo() { if (VID.blob && !VID.url) { VID.url = URL.createObjectURL(VID.blob); VID.el.src = VID.url; } }
+  function decodeSound(ctx) {
+    if (VID.buf || VID.decoding || VID.silent || !VID.sound || !ctx) return; VID.decoding = true;
+    const ok = (b) => { VID.buf = b; VID.decoding = false; }, no = () => { VID.silent = true; VID.decoding = false; loadVoice(); };
+    try { const q = ctx.decodeAudioData(VID.sound.slice(0), ok, no); q && q.catch && q.catch(() => {}); } catch (_) { no(); }
+  }
+  if (CONFIG.video) loadVideo();
 
   // ------------------------------------------------------------------ the tape programme the game plays
   // kit: { end(tape), skip(show, fn), setFrame(top, footer), text(str), time(sec) } from the payload's S14Tape.
   const CSS = `#tape.ahc-film{background:#050302}#tape.ahc-film #tape-image{opacity:1;object-fit:fill}#tape.ahc-film .tape-top{font-size:0}#tape.ahc-film .tape-top>span{display:none}#tape.ahc-film .tape-footer{display:none}#tape.ahc-film #tape-text{visibility:hidden}
 #tape.ahc-film.ahc-cap #tape-text{visibility:visible;position:absolute;left:max(3.2vw,calc(env(safe-area-inset-left) + 8px));right:auto;top:50%;bottom:auto;transform:translateY(-50%);margin:0;writing-mode:vertical-rl;white-space:pre;text-align:start;padding:16px 7px;width:auto;height:auto;max-width:none;max-height:94vh;background:#f6ead0;border:2px solid #2b1c17;border-radius:6px;box-shadow:2px 3px 0 rgba(43,28,23,.55);font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-weight:700;font-size:clamp(13px,min(4.5vh,3.6vw),34px);line-height:1.55;letter-spacing:.06em;color:#2b1c17;text-shadow:none}
-#tape.ahc-film.ahc-cap #tape-text:empty{visibility:hidden}`;
+#tape.ahc-film.ahc-cap #tape-text:empty{visibility:hidden}
+#ahc-video{display:none}#tape.ahc-video{overflow:hidden}#tape.ahc-video #ahc-video{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:auto;height:min(100%,56.25vw);aspect-ratio:12/5;max-width:none;object-fit:cover;pointer-events:none;background:#050302}#tape.ahc-video #tape-image{visibility:hidden}`;
   function makeProgram(kit) {
     let film = null, score = null, next = 0, lastFrame = -1, sizeKey = '', voices = [], played = new Set(), caption = '';
     const lines = voicedLines();
@@ -469,14 +492,53 @@
         kit.setFrame('', ''); kit.text('');
         try { localStorage.setItem('after-hours-s18-cm', '1'); } catch (_) {}
         kit.skip(true, () => { this.skipped = true; });   // SKIP is offered from the very first showing
-        film = createFilm(tape.canvas); next = 0; lastFrame = -1; score = null; voices = []; played = new Set(); caption = ''; this.anchor = null; this.skipped = false;
-        loadVoice();
-        try { const a = tape.audio; if (a && a.ctx && a.master && a.ready) { score = makeScore(a.ctx, a.master); score.begin(a.ctx.currentTime); decodeVoice(a.ctx); } } catch (err) { console.warn('opening cartoon: no sound', err); score = null; }
+        film = null; next = 0; this.src = null; this.seekAt = 0; this.still = 0; this.refused = false; this.beat = this.waited = performance.now(); this.mode = CONFIG.video && !VID.failed ? 'wait' : 'draw';
+        lastFrame = -1; score = null; voices = []; played = new Set(); caption = ''; this.anchor = null; this.skipped = false;
+        if (this.mode === 'draw') this.live(tape);
+        else {
+          attachVideo(); const a = tape.audio; a && a.ctx && decodeSound(a.ctx);
+          clearInterval(this.watch); this.watch = setInterval(() => { if (VID.used && !VID.el.paused && performance.now() - this.beat > 300) VID.el.pause(); }, 150);      // while the game is paused, so is the picture
+        }
         this.voiced = true; this.log = { frames: 0, slow: 0, events: 0, voice: [], started: performance.now() };
+      },
+      // draw it here and now, with the live score (unless the sound track is already running)
+      live(tape) {
+        this.mode = 'draw'; this.stopVideo(); film = createFilm(tape.canvas); lastFrame = -1; loadVoice();
+        if (!this.src && !score) try {
+          const a = tape.audio; if (a && a.ctx && a.master && a.ready) { score = makeScore(a.ctx, a.master); score.begin(a.ctx.currentTime - tape.elapsed); next = 0; while (next < score.events.length && score.events[next][0] < tape.elapsed) next++; decodeVoice(a.ctx); }
+        } catch (err) { console.warn('opening cartoon: no sound', err); score = null; }
+      },
+      stopVideo() {
+        const v = VID.el; VID.used = false; clearInterval(this.watch); document.querySelector('#tape').classList.remove('ahc-video'); if (!v) return;
+        try { v.pause(); v.removeAttribute('src'); v.load(); } catch (_) {} v.remove(); if (VID.url) { URL.revokeObjectURL(VID.url); VID.url = ''; }
+      },
+      // before the first picture: wait for the file (a few seconds at most), then for the player to be really running
+      cue(tape) {
+        const v = VID.el, now = performance.now(), a = tape.audio; a && a.ctx && decodeSound(a.ctx);
+        if (VID.failed || (!VID.blob && now - this.waited > 9000)) { console.warn('opening: film file not ready, drawing it live'); return this.live(tape); }
+        if (!VID.blob) { if (now - this.waited > 1200 && !caption) { caption = '読み込み中…'; kit.text(caption); } return; }
+        if (!VID.used) {
+          attachVideo(); VID.used = true; this.asked = now; const el = document.querySelector('#tape'); el.prepend(v); el.classList.add('ahc-video'); try { if (v.currentTime > 0.01) v.currentTime = 0; } catch (_) {}
+          const q = v.play(); q && q.catch((err) => { if (!err || err.name !== 'AbortError') this.refused = true; });
+        } else if (v.paused && !this.refused) { const q = v.play(); q && q.catch(() => {}); }
+        if (this.refused || now - this.asked > 4000) { console.warn('opening: the player did not start, drawing it live'); return this.live(tape); }
+        if (v.currentTime <= 0 || v.paused || v.readyState < 2) return;
+        if (!VID.buf && !VID.silent && a && a.ready && now - this.asked < 1500) return;      // give the sound a moment
+        tape.elapsed = Math.min(1.5, v.currentTime); this.anchor = null; this.mode = 'film'; this.still = now;
+        if (VID.silent && a && a.ready) try { score = makeScore(a.ctx, a.master); score.begin(a.ctx.currentTime - tape.elapsed); decodeVoice(a.ctx); } catch (_) { score = null; }
+      },
+      // keep the picture on the sound's clock
+      follow(tape, n) {
+        const v = VID.el, now = performance.now(); if (v.paused && !v.ended) { const q = v.play(); q && q.catch(() => {}); }
+        if (v.currentTime !== this.lastV) { this.lastV = v.currentTime; this.still = now; } else if (now - this.still > 2500 && !v.ended) { console.warn('opening: the player stopped, drawing it live'); this.live(tape); return false; }
+        const d = v.currentTime - n;
+        if (Math.abs(d) > 0.4) { if (now - this.seekAt > 900) { this.seekAt = now; try { v.currentTime = n + 0.05; } catch (_) {} } } else { const q = d > 0.04 ? 0.95 : d < -0.04 ? 1.05 : 1; if (v.playbackRate !== q) v.playbackRate = q; }
+        this.log.drift = Math.max(this.log.drift || 0, n > 1 ? Math.abs(d) : 0);
+        return true;
       },
       // the picture follows the sound card's clock while it runs (so a slow device drops drawings, never time)
       clock(tape, dt) {
-        const c = score && tape.audio && tape.audio.ctx;
+        const c = (score || this.src) && tape.audio && tape.audio.ctx;
         if (c && c.state === 'running') {
           const now = c.currentTime;
           if (!this.anchor) this.anchor = { a: now, e: tape.elapsed };
@@ -489,9 +551,15 @@
       },
       update(tape, dt) {
         if (this.skipped) { tape.elapsed = CONFIG.duration; return this.finish(tape); }
+        const at = performance.now(); if (at - this.beat > 300) this.still = at; this.beat = at;
+        if (this.mode === 'wait') { this.cue(tape); if (this.mode === 'wait') return; }
         tape.elapsed = this.clock(tape, dt);
+        if (this.mode === 'film' && !this.src && VID.buf && tape.audio && tape.audio.ready) try {
+          const c = tape.audio.ctx, s = c.createBufferSource(), g = (this.gain = c.createGain()); s.buffer = VID.buf; g.gain.value = CONFIG.video.gain ?? 1; s.connect(g).connect(tape.audio.master); s.start(0, tape.elapsed); this.src = s; this.anchor = null;
+        } catch (err) { console.warn('opening: no sound', err); VID.buf = null; VID.silent = true; }
         const n = tape.elapsed;
         if (n >= CONFIG.duration) return this.finish(tape);
+        if (this.mode === 'film' && !this.follow(tape, n)) return;
         if (score) {
           const c = tape.audio.ctx, ev = score.events;
           while (next < ev.length && ev[next][0] <= n + 0.32) { try { ev[next][1](Math.max(c.currentTime, c.currentTime + (ev[next][0] - n))); } catch (_) {} next++; this.log.events++; }
@@ -513,8 +581,9 @@
         }
         // captions follow the narrator's lines (they are the recorded words)
         if (CONFIG.captions) { const l = lines.find((q) => n >= q.at - 0.05 && n < q.at + (q.to - q.from) + 0.3); const txt = l ? l.text : ''; if (txt !== caption) { caption = txt; kit.text(txt); } }
+        if (this.mode === 'film') { this.log.frames++; kit.time(n); return; }
         const frame = Math.floor(n * FPS + 1e-4), v = innerWidth + 'x' + innerHeight;
-        if (frame === lastFrame && v === sizeKey) return;      // 24 pictures a second, whatever the display runs at
+        if (frame === lastFrame && v === sizeKey) return;      // 30 pictures a second, whatever the display runs at
         lastFrame = frame; sizeKey = v;
         const t0 = performance.now();
         try { film.render(n); } catch (err) { console.error('opening cartoon: render failed, starting the game', err); return this.finish(tape); }   // never strand the player in the film
@@ -523,7 +592,8 @@
         kit.time(n);
       },
       finish(tape) {
-        score && score.stop(); score = null;
+        score && score.stop(); score = null; this.stopVideo(); VID.buf = null;
+        if (this.src) { try { const c = this.src.context; this.gain.gain.setTargetAtTime(0, c.currentTime, 0.03); this.src.stop(c.currentTime + 0.15); } catch (_) {} this.src = null; }
         for (const v of voices) { try { const c = v.src.context, a = c.currentTime; v.g.gain.setTargetAtTime(0, a, 0.02); v.src.stop(a + 0.1); } catch (_) {} }
         voices = [];
         film && film.release(); film = null;

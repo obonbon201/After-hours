@@ -29,6 +29,9 @@
     captions: true,
     footsteps: false,       // the patter of feet in the sound track (true brings it back)
     duration: 56,
+    // the finished film as a file (set in the game): { file, audio }. null = drawn live. If the file cannot be fetched or
+    // played, the same film is drawn live instead, so the opening never comes up empty
+    video: null,
     narration: {
       file: './narrator-cm.wav',
       gain: 0.9,
